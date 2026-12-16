@@ -238,6 +238,52 @@ GENUINE_LLM_SYNTACTIC_PATTERNS: List[Tuple[str, float, str]] = [
         r"\bvấn đề đặt ra ở đây là\b",
         0.32,
         "Cụm từ tạo dẫn dắt giả định điển hình trong văn bản dịch tự động"
+    ),
+    # --- CÁC MẪU VĂN PHONG AI TIẾNG ANH & PARAPHRASE TIẾNG VIỆT (UPGRADE) ---
+    (
+        r"\b(in today'?s|in the) (rapidly evolving|ever-evolving|modern digital) (landscape|world|era)\b",
+        0.48,
+        "Mở đầu sáo rỗng đặc trưng của mô hình ngôn ngữ lớn tiếng Anh (GPT/Claude)"
+    ),
+    (
+        r"\bplays? a (crucial|pivotal|vital|essential|critical) role in\b",
+        0.42,
+        "Cụm động từ khuôn mẫu ('plays a crucial/pivotal role') đặc trưng của AI tiếng Anh"
+    ),
+    (
+        r"\bnot only\b.{4,90}\bbut also\b",
+        0.40,
+        "Cấu trúc song hành cân đối nhân tạo ('not only ... but also')"
+    ),
+    (
+        r"^\s*(furthermore|moreover|additionally|consequently|in conclusion),?\s+",
+        0.36,
+        "Liên từ chuyển tiếp đầu câu máy móc đặc trưng văn phong LLM tiếng Anh"
+    ),
+    (
+        r"\bit is (important|worth|crucial|essential) to note that\b",
+        0.42,
+        "Cụm rào đón học thuật công thức ('it is important to note that') của AI"
+    ),
+    (
+        r"\b(paves? the way for|leveraging (these )?cutting-edge|multifaceted challenge|delve into|testament to|paradigm shift)\b",
+        0.44,
+        "Từ vựng hoa mỹ/sáo rỗng tần suất cao trong văn bản tổng hợp bởi LLM tiếng Anh"
+    ),
+    (
+        r"\bgiữ vị trí (cốt lõi|then chốt|trọng yếu|chủ đạo)\b",
+        0.42,
+        "Cụm từ đồng nghĩa thay thế cho 'đóng vai trò quan trọng' (dấu hiệu paraphrase AI)"
+    ),
+    (
+        r"\bthay vì chỉ\b.{4,90}\bcòn (kiến tạo|mở ra|mang lại|góp phần)\b",
+        0.40,
+        "Cấu trúc đối xứng biến thể (paraphrase của 'không chỉ... mà còn...')"
+    ),
+    (
+        r"^\s*đồng thời,?\s+.{5,80}\b(cần đối mặt với|nhiều trở ngại|thách thức|rủi ro)\b",
+        0.36,
+        "Cấu trúc chuyển tiếp tổng kết hai mặt biến thể (paraphrase AI)"
     )
 ]
 

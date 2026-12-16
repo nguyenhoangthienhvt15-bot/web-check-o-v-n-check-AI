@@ -3,25 +3,85 @@ SYNAPES SECURITY GATEWAY & MULTI-LAYER FIREWALL MIDDLEWARE
 Hệ thống tường lửa ứng dụng đa tầng bảo vệ máy chủ:
 1. Security Headers Middleware (OWASP Standard): Chống XSS, Clickjacking, MIME Sniffing, Frame Injection.
 2. In-Memory IP Rate Limiter (Token Bucket): Giới hạn tần suất tải tệp & ngăn chặn tấn công DoS / Brute-force.
-3. Sentinel IP Auto-Ban System: Phong tỏa IP vĩnh viễn/tức thì đối với các hành vi cố tình mở DevTools, soi mã nguồn.
-4. Server Fingerprint Cloaking: Ẩn thông tin công nghệ máy chủ (Uvicorn / Python version).
+3. Sentinel IP Auto-Ban System: Phong tỏa tạm thời IP khi có hành vi soi mã nguồn trái phép (không khóa nhầm proxy nội bộ).
+4. Anti-Scraping & Origin Validation: Ngăn chặn sao chép mã nguồn, công cụ dò quét tự động và lạm dụng API xuyên trang.
 """
 
-import os
+import hmac
+import html as html_lib
+import ipaddress
 import json
+import os
+import re
 import time
 from typing import Dict, List, Tuple, Any, Optional
+from urllib.parse import urlparse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response, JSONResponse, HTMLResponse
 
+_IP_RE = re.compile(r"^[0-9a-fA-F:.]{3,45}$")
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_SCANNER_UA_RE = re.compile(
+    r"(sqlmap|nikto|wpscan|nuclei|dirbuster|gobuster|masscan|httrack|scrapy|wget)",
+    re.IGNORECASE,
+)
+
+
+def is_valid_ip(ip: str) -> bool:
+    if not ip or not _IP_RE.match(ip):
+        return False
+    try:
+        ipaddress.ip_address(ip)
+        return True
+    except ValueError:
+        return False
+
+
+def is_private_or_loopback(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+        if addr.is_loopback or addr.is_private or addr.is_link_local or addr.is_reserved or addr.is_multicast:
+            return True
+        if isinstance(addr, ipaddress.IPv4Address) and addr in _CGNAT_NET:
+            return True
+        return False
+    except ValueError:
+        return True
+
+
+def extract_safe_client_ip(request: Request) -> str:
+    """Trích xuất địa chỉ IP thực tế của client qua Cloudflare / Render / Reverse Proxy chống giả mạo header."""
+    cf_ip = (request.headers.get("CF-Connecting-IP") or "").strip()
+    if is_valid_ip(cf_ip):
+        return cf_ip
+
+    x_forwarded = (request.headers.get("X-Forwarded-For") or "").strip()
+    if x_forwarded:
+        rightmost = x_forwarded.split(",")[-1].strip()
+        if is_valid_ip(rightmost):
+            return rightmost
+
+    if request.client and request.client.host:
+        host_ip = request.client.host.strip()
+        if is_valid_ip(host_ip):
+            return host_ip
+
+    return "127.0.0.1"
+
+
+def _sanitize_reason(reason: Any) -> str:
+    raw = str(reason or "SECURITY_VIOLATION")
+    cleaned = re.sub(r"[\x00-\x1f<>\"'&]", "", raw).strip()
+    return cleaned[:120] or "SECURITY_VIOLATION"
+
+
 class SentinelIPManager:
     """
-    HỆ THỐNG GIÁM SÁT VÀ PHONG TỎA ĐỊA CHỈ IP TỰ ĐỘNG (SYNAPES SENTINEL ACTIVE AUTO-BAN)
-    Khóa tức thì mọi địa chỉ IP có hành vi cố tình mở DevTools, soi mã nguồn (Source Inspection),
-    hoặc can thiệp đảo ngược mã (Reverse Engineering).
-    Lưu trữ danh sách đen (Blacklist) bền vững trên đĩa để bảo toàn sau khi máy chủ khởi động lại.
+    HỆ THỐNG GIÁM SÁT VÀ PHONG TỎA ĐỊA CHỈ IP TẠM THỜI (SYNAPES SENTINEL)
+    Khóa tạm thời địa chỉ IP công khai có hành vi soi mã nguồn trái phép.
     """
+
     _instance = None
 
     def __new__(cls, *args, **kwargs):
@@ -44,59 +104,65 @@ class SentinelIPManager:
                     data = json.load(f)
                     if isinstance(data, dict):
                         self._blocked_ips = data
-        except Exception as e:
-            print(f"[SentinelIPManager] Cảnh báo đọc blocked_ips: {e}")
+        except Exception:
+            self._blocked_ips = {}
 
     def _save_to_disk(self):
         try:
             with open(self._db_path, "w", encoding="utf-8") as f:
                 json.dump(self._blocked_ips, f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            print(f"[SentinelIPManager] Cảnh báo ghi blocked_ips: {e}")
+        except Exception:
+            pass
 
     def is_blocked(self, ip: str) -> Tuple[bool, Optional[Dict[str, Any]]]:
+        if is_private_or_loopback(ip):
+            return False, None
         record = self._blocked_ips.get(ip)
         if record:
             expires_at = record.get("expires_at", 0)
             now = time.time()
             if expires_at == 0 or now < expires_at:
                 return True, record
-            else:
-                del self._blocked_ips[ip]
-                self._save_to_disk()
+            del self._blocked_ips[ip]
+            self._save_to_disk()
         return False, None
 
-    def block_ip(self, ip: str, reason: str = "DEVTOOLS_INSPECTION_ATTEMPT", duration_seconds: int = 86400 * 3) -> Dict[str, Any]:
+    def block_ip(self, ip: str, reason: str = "DEVTOOLS_INSPECTION_ATTEMPT", duration_seconds: int = 900) -> Dict[str, Any]:
+        if not is_valid_ip(ip) or is_private_or_loopback(ip):
+            return {"status": "IGNORED", "reason": "INTERNAL_OR_INVALID_IP"}
         now = time.time()
+        safe_reason = _sanitize_reason(reason)
         record = {
             "ip": ip,
             "blocked_at": now,
             "blocked_at_str": time.strftime("%Y-%m-%d %H:%M:%S UTC+7", time.gmtime(now + 7 * 3600)),
-            "reason": reason,
+            "reason": safe_reason,
             "expires_at": now + duration_seconds if duration_seconds > 0 else 0,
-            "expires_at_str": time.strftime("%Y-%m-%d %H:%M:%S UTC+7", time.gmtime(now + duration_seconds + 7 * 3600)) if duration_seconds > 0 else "Vĩnh viễn"
+            "expires_at_str": (
+                time.strftime("%Y-%m-%d %H:%M:%S UTC+7", time.gmtime(now + duration_seconds + 7 * 3600))
+                if duration_seconds > 0
+                else "Vĩnh viễn"
+            ),
         }
         self._blocked_ips[ip] = record
         self._save_to_disk()
-        print(f"[SYNAPES SENTINEL] ĐÃ PHONG TỎA IP: {ip} - Lý do: {reason}")
         return record
 
     def unblock_ip(self, ip: str) -> bool:
-        cleared = False
-        for target in [ip, "127.0.0.1", "::1", "localhost"]:
-            if target in self._blocked_ips:
-                del self._blocked_ips[target]
-                cleared = True
-        if cleared:
+        if ip in self._blocked_ips:
+            del self._blocked_ips[ip]
             self._save_to_disk()
-            print(f"[SYNAPES SENTINEL] Đã mở khóa an ninh cho IP: {ip}")
-        return cleared
+            return True
+        return False
+
 
 sentinel_ip_manager = SentinelIPManager()
 
+
 def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> str:
-    blocked_time = (record or {}).get("blocked_at_str", "Vừa xong")
-    reason = (record or {}).get("reason", "Cố tình mở công cụ nhà phát triển / Soi mã nguồn trái phép")
+    safe_ip = html_lib.escape(str(client_ip or ""))
+    blocked_time = html_lib.escape(str((record or {}).get("blocked_at_str", "Vừa xong")))
+    reason = html_lib.escape(str((record or {}).get("reason", "Cố tình mở công cụ nhà phát triển / Soi mã nguồn trái phép")))
     return f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -138,11 +204,7 @@ def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> 
       border-radius: 9999px;
       margin-bottom: 16px;
     }}
-    .icon {{
-      font-size: 52px;
-      line-height: 1;
-      margin-bottom: 16px;
-    }}
+    .icon {{ font-size: 52px; line-height: 1; margin-bottom: 16px; }}
     h1 {{
       font-size: 22px;
       font-weight: 800;
@@ -151,12 +213,7 @@ def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> 
       letter-spacing: 0.5px;
       margin-bottom: 8px;
     }}
-    p.desc {{
-      font-size: 13.5px;
-      color: #94a3b8;
-      line-height: 1.6;
-      margin-bottom: 22px;
-    }}
+    p.desc {{ font-size: 13.5px; color: #94a3b8; line-height: 1.6; margin-bottom: 22px; }}
     .log-box {{
       background: #0a0f1d;
       border: 1px solid #1e293b;
@@ -174,22 +231,14 @@ def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> 
       justify-content: space-between;
       border-bottom: 1px dashed #1e293b;
       padding: 6px 0;
+      gap: 12px;
     }}
     .log-row:last-child {{ border-bottom: none; }}
-    .log-label {{ color: #64748b; }}
-    .log-val {{ color: #f87171; font-weight: 600; }}
+    .log-label {{ color: #64748b; shrink: 0; }}
+    .log-val {{ color: #f87171; font-weight: 600; text-align: right; word-break: break-word; }}
     .log-val-ip {{ color: #fbbf24; font-weight: 700; }}
-    .admin-note {{
-      font-size: 11.5px;
-      color: #64748b;
-      line-height: 1.5;
-    }}
-    .admin-form {{
-      margin-top: 18px;
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }}
+    .admin-note {{ font-size: 11.5px; color: #64748b; line-height: 1.5; }}
+    .admin-form {{ margin-top: 18px; display: flex; gap: 8px; justify-content: center; }}
     .admin-input {{
       background: #0f172a;
       border: 1px solid #334155;
@@ -198,7 +247,7 @@ def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> 
       border-radius: 8px;
       font-size: 12px;
       outline: none;
-      width: 180px;
+      width: 200px;
     }}
     .admin-btn {{
       background: #ef4444;
@@ -216,19 +265,15 @@ def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> 
   <div class="card">
     <div class="icon">🛡️</div>
     <div class="badge">HỆ THỐNG PHÒNG VỆ SYNAPES SENTINEL</div>
-    <h1>TRUY CẬP ĐÃ BỊ PHONG TỎA</h1>
+    <h1>TRUY CẬP ĐÃ BỊ PHONG TỎA TẠM THỜI</h1>
     <p class="desc">
-      Hệ thống phát hiện thiết bị của bạn đã có hành vi cố tình mở công cụ nhà phát triển (DevTools), soi mã nguồn hoặc can thiệp dữ liệu trái phép. Nhằm bảo vệ liêm chính học thuật và bản quyền công nghệ, địa chỉ IP của bạn đã bị cách ly an ninh.
+      Hệ thống phát hiện hành vi cố tình mở công cụ nhà phát triển (DevTools), soi mã nguồn hoặc can thiệp dữ liệu trái phép. Nhằm bảo vệ bản quyền công nghệ, địa chỉ IP của bạn đã được cách ly tạm thời (15 phút).
     </p>
 
     <div class="log-box">
       <div class="log-row">
         <span class="log-label">Địa chỉ IP:</span>
-        <span class="log-val-ip">{client_ip}</span>
-      </div>
-      <div class="log-row">
-        <span class="log-label">Hành vi phát hiện:</span>
-        <span class="log-val">DevTools / Source Inspection</span>
+        <span class="log-val-ip">{safe_ip}</span>
       </div>
       <div class="log-row">
         <span class="log-label">Lý do ghi nhận:</span>
@@ -240,116 +285,103 @@ def render_ip_blocked_html(client_ip: str, record: Optional[Dict[str, Any]]) -> 
       </div>
       <div class="log-row">
         <span class="log-label">Tình trạng xử lý:</span>
-        <span class="log-val">ĐÃ KHÓA 100% TRUY CẬP</span>
+        <span class="log-val">CÁCH LY TẠM THỜI 15 PHÚT</span>
       </div>
     </div>
 
     <p class="admin-note">
-      Mọi dấu vết truy cập đã được lưu trữ trong nhật ký pháp y an ninh số hóa.<br>
-      Nếu bạn là Quản trị viên hoặc thao tác nhầm, nhập khóa xác thực để mở khóa:
+      Nếu bạn là Quản trị viên, nhập khóa xác thực (gửi qua Header bảo mật, không lộ qua URL):
     </p>
 
-    <form class="admin-form" method="GET" action="/">
-      <input type="password" name="unlock" class="admin-input" placeholder="Nhập khóa mở khóa..." required />
+    <form class="admin-form" id="unlock-form">
+      <input type="password" id="unlock-key-input" class="admin-input" placeholder="Nhập Admin Key..." required />
       <button type="submit" class="admin-btn">Mở khóa IP</button>
     </form>
   </div>
+  <script>
+    document.getElementById('unlock-form').addEventListener('submit', function(e) {{
+      e.preventDefault();
+      var k = document.getElementById('unlock-key-input').value;
+      fetch('/api/v1/security/unblock', {{
+        method: 'POST',
+        headers: {{ 'X-Admin-Key': k }}
+      }}).then(function(r) {{
+        if (r.ok) window.location.replace('/');
+        else alert('Khóa quản trị không hợp lệ.');
+      }}).catch(function() {{ alert('Không thể kết nối máy chủ.'); }});
+    }});
+  </script>
 </body>
 </html>"""
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Gắn các tiêu đề an ninh HTTP chuẩn OWASP trên toàn bộ phản hồi"""
+    """Gắn các tiêu đề an ninh HTTP chuẩn OWASP và tối ưu cache tài nguyên tĩnh."""
 
     async def dispatch(self, request: Request, call_next) -> Response:
         response = await call_next(request)
+        path = request.url.path
 
-        # 1. Chống Clickjacking: Tuyệt đối không cho phép nhúng website vào iframe từ bên ngoài
         response.headers["X-Frame-Options"] = "DENY"
-
-        # 2. Chống MIME-type sniffing: Buộc trình duyệt tuân thủ định dạng Content-Type đã khai báo
         response.headers["X-Content-Type-Options"] = "nosniff"
-
-        # 3. Kích hoạt bộ lọc XSS của trình duyệt
         response.headers["X-XSS-Protection"] = "1; mode=block"
-
-        # 4. Bảo vệ thông tin liên kết chuyển tiếp
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-
-        # 5. Khóa các quyền phần cứng thiết bị không cần thiết
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=(), payment=()"
-
-        # 6. Buộc kết nối mã hóa HTTPS (HSTS - 1 năm)
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
 
-        # 7. Xóa hoặc ghi đè tiêu đề lộ dấu ấn máy chủ
-        response.headers["Server"] = "SYNAPES-Shield-WAF/3.3"
+        response.headers["Server"] = "SYNAPES-Edge"
         if "X-Powered-By" in response.headers:
             del response.headers["X-Powered-By"]
 
-        # 8. Content Security Policy (CSP): Bảo vệ máy chủ chống Frame-Injection nhưng bảo đảm 100%
-        # các CDN giao diện (Tailwind CDN, Google Fonts, KaTeX, Chart.js, jsPDF, html2canvas) tải thông suốt
         csp_directives = [
-            "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:",
-            "script-src * 'unsafe-inline' 'unsafe-eval' data: blob: https://cdn.tailwindcss.com",
-            "style-src * 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src * data: https://fonts.gstatic.com",
-            "img-src * data: blob: https:",
-            "connect-src *",
+            "default-src 'self' data: blob:",
+            "script-src 'self' 'unsafe-inline' data: blob: https://cdn.jsdelivr.net",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+            "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
+            "img-src 'self' data: blob:",
+            "media-src 'self' blob: data:",
+            "frame-src 'self' blob:",
+            "connect-src 'self'",
+            "object-src 'self' blob:",
             "frame-ancestors 'none'",
             "base-uri 'self'",
-            "form-action 'self'"
+            "form-action 'self'",
         ]
         response.headers["Content-Security-Policy"] = "; ".join(csp_directives)
 
-        # 9. Vô hiệu hóa SourceMap & Ngăn chặn lưu cache mã nguồn trên máy khách
-        response.headers["X-SourceMap"] = "none"
-        response.headers["SourceMap"] = "none"
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        response.headers["Pragma"] = "no-cache"
+        if path.startswith("/static/media/") or path.startswith("/static/img/") or path.startswith("/static/css/"):
+            response.headers["Cache-Control"] = "public, max-age=86400"
+        else:
+            response.headers["X-SourceMap"] = "none"
+            response.headers["SourceMap"] = "none"
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["X-Robots-Tag"] = "noindex, noarchive"
 
         return response
 
 
 class IPFirewallMiddleware(BaseHTTPMiddleware):
     """
-    Tường lửa giới hạn tần suất truy cập theo địa chỉ IP (Rate Limiter & Anti-Flood & Sentinel Ban Gate):
-    - Khóa triệt để các IP vi phạm an ninh DevTools.
-    - Upload tệp: Giới hạn tối đa 8 lượt tải / 60 giây / IP (Chống vắt kiệt RAM & CPU).
-    - API chung: Giới hạn tối đa 90 lượt gọi / 60 giây / IP.
-    - Tự động thanh lọc bộ nhớ cache để chống rò rỉ RAM (Zero Memory Leak).
+    Tường lửa giới hạn tần suất truy cập theo địa chỉ IP, chống cào dữ liệu & kiểm soát Origin:
+    - Khóa tạm thời IP công khai vi phạm an ninh DevTools (tự động bỏ qua IP proxy nội bộ).
+    - Chặn bot/scanner tự động (httrack, scrapy, sqlmap, nikto, wget, curl tải HTML/JS).
+    - Kiểm soát Origin cho API POST /api/v1/scan/* để chống sao chép API trái phép.
+    - Rate limit tải tệp (8/phút) và API chung (90/phút).
     """
 
     def __init__(self, app):
         super().__init__(app)
-        # Lưu trữ: {ip: [(timestamp, path), ...]}
         self.request_history: Dict[str, List[Tuple[float, str]]] = {}
         self.last_cleanup = time.time()
-
-        # Ngưỡng quy định
-        self.UPLOAD_LIMIT = 8       # Max 8 tệp / phút
-        self.API_LIMIT = 90         # Max 90 requests / phút
-        self.WINDOW_SECONDS = 60    # Khung thời gian 60 giây
+        self.UPLOAD_LIMIT = 8
+        self.API_LIMIT = 90
+        self.WINDOW_SECONDS = 60
 
     def _get_client_ip(self, request: Request) -> str:
-        """Trích xuất địa chỉ IP thực tế của client kể cả khi đi qua Cloudflare / Proxy"""
-        # Ưu tiên tiêu đề xác thực từ Cloudflare
-        cf_ip = request.headers.get("CF-Connecting-IP")
-        if cf_ip:
-            return cf_ip.strip()
-
-        # X-Forwarded-For
-        x_forwarded = request.headers.get("X-Forwarded-For")
-        if x_forwarded:
-            return x_forwarded.split(",")[0].strip()
-
-        # Fallback IP máy khách trực tiếp
-        if request.client and request.client.host:
-            return request.client.host
-        return "127.0.0.1"
+        return extract_safe_client_ip(request)
 
     def _cleanup_old_records(self, now: float):
-        """Tự động dọn dẹp các bản ghi IP quá hạn để giải phóng RAM định kỳ"""
         if now - self.last_cleanup < 120:
             return
         self.last_cleanup = now
@@ -366,98 +398,135 @@ class IPFirewallMiddleware(BaseHTTPMiddleware):
         for ip in stale_ips:
             del self.request_history[ip]
 
+    def _is_origin_allowed(self, origin: str, request: Request) -> bool:
+        from app.core.config import settings as _settings
+
+        clean_origin = origin.strip().rstrip("/")
+        parsed_origin = urlparse(clean_origin)
+        if not parsed_origin.scheme or not parsed_origin.netloc:
+            return False
+
+        req_host = (request.headers.get("host") or "").strip().lower()
+        if req_host and parsed_origin.netloc.lower() == req_host:
+            return True
+
+        allowed = [o.strip().rstrip("/").lower() for o in _settings.ALLOWED_ORIGINS.split(",") if o.strip()]
+        return clean_origin.lower() in allowed
+
     async def dispatch(self, request: Request, call_next) -> Response:
         now = time.time()
         client_ip = self._get_client_ip(request)
         path = request.url.path
+        ua = request.headers.get("user-agent") or ""
 
-        # 0. Cơ chế giải cứu khẩn cấp / Mở khóa an ninh qua tham số URL (?unlock=synapes2026)
-        unlock_key = request.query_params.get("unlock")
-        if unlock_key == "synapes2026":
-            sentinel_ip_manager.unblock_ip(client_ip)
-            return Response(status_code=302, headers={"Location": "/"})
+        # Cho phép Render / Reverse Proxy healthcheck luôn thông suốt
+        if path in ("/health", "/healthz"):
+            return await call_next(request)
 
-        # 1. Endpoint tiếp nhận báo cáo vi phạm DevTools từ máy khách và khóa IP ngay lập tức
+        # Chặn công cụ cào dữ liệu & dò quét lỗ hổng tự động
+        if _SCANNER_UA_RE.search(ua):
+            return JSONResponse({"detail": "Truy cập bị từ chối bởi tường lửa."}, status_code=403)
+        if "curl" in ua.lower() and (path in ("/", "/verify") or path.startswith("/static/js/")):
+            return JSONResponse({"detail": "Truy cập tự động vào giao diện bị hạn chế."}, status_code=403)
+
+        # Endpoint báo cáo vi phạm DevTools (chỉ POST, dùng IP thực, không bao giờ khóa IP nội bộ)
         if path == "/api/v1/security/report-violation":
+            if request.method != "POST":
+                return JSONResponse({"status": "METHOD_NOT_ALLOWED"}, status_code=405)
+            reason = "Cố tình mở công cụ nhà phát triển (DevTools) / Soi mã nguồn"
             try:
                 body = await request.body()
-                reason = "Cố tình mở công cụ nhà phát triển (DevTools) / Soi mã nguồn"
-                if body:
-                    try:
-                        data = json.loads(body.decode('utf-8'))
-                        reason = data.get("reason", reason)
-                    except Exception:
-                        pass
-                record = sentinel_ip_manager.block_ip(client_ip, reason=reason)
-                return JSONResponse({"status": "BLOCKED", "ip": client_ip, "details": record})
-            except Exception as e:
-                return JSONResponse({"status": "ERROR", "error": str(e)}, status_code=500)
+                if body and len(body) <= 4096:
+                    data = json.loads(body.decode("utf-8"))
+                    if isinstance(data, dict) and data.get("reason"):
+                        reason = _sanitize_reason(data.get("reason"))
+            except Exception:
+                pass
+            record = sentinel_ip_manager.block_ip(client_ip, reason=reason, duration_seconds=900)
+            return JSONResponse({"status": record.get("status", "BLOCKED"), "ip": client_ip})
 
-        # 2. Endpoint mở khóa qua API với secret key (?key=synapes2026)
-        if path == "/api/v1/security/unblock" and request.query_params.get("key") == "synapes2026":
-            sentinel_ip_manager.unblock_ip(client_ip)
-            return JSONResponse({"status": "UNBLOCKED", "ip": client_ip})
+        # Endpoint mở khóa qua POST + Header X-Admin-Key (không nhận key qua URL)
+        if path == "/api/v1/security/unblock":
+            if request.method != "POST":
+                return JSONResponse({"status": "METHOD_NOT_ALLOWED"}, status_code=405)
+            from app.core.config import settings as _settings
+            _admin_key = (_settings.SYNAPES_ADMIN_KEY or "").strip()
+            api_key = request.headers.get("X-Admin-Key") or ""
+            if _admin_key and api_key and hmac.compare_digest(api_key, _admin_key):
+                target_ip = client_ip
+                try:
+                    body = await request.body()
+                    if body and len(body) <= 1024:
+                        payload = json.loads(body.decode("utf-8"))
+                        if isinstance(payload, dict) and is_valid_ip(str(payload.get("ip", ""))):
+                            target_ip = str(payload["ip"]).strip()
+                except Exception:
+                    pass
+                sentinel_ip_manager.unblock_ip(target_ip)
+                return JSONResponse({"status": "UNBLOCKED", "ip": target_ip})
+            return JSONResponse({"status": "FORBIDDEN", "detail": "Admin key không hợp lệ hoặc chưa cấu hình."}, status_code=403)
 
-        # 3. KIỂM SOÁT PHONG TỎA IP TOÀN DIỆN (SENTINEL AUTO-BAN HARD BLOCK)
-        # Bất kỳ IP nào nằm trong Blacklist sẽ bị khóa 100% tất cả các trang, API và tệp tĩnh
+        # Kiểm soát phong tỏa IP tạm thời
         is_blocked, block_record = sentinel_ip_manager.is_blocked(client_ip)
         if is_blocked:
             if path.startswith("/api/"):
                 return JSONResponse(
                     status_code=403,
                     content={
-                        "detail": "Địa chỉ IP đã bị khóa do hành vi can thiệp hoặc soi mã nguồn trái phép.",
-                        "ip": client_ip,
+                        "detail": "Địa chỉ IP tạm thời bị hạn chế do hành vi soi mã nguồn trái phép.",
                         "status": "FORBIDDEN",
-                        "reason": (block_record or {}).get("reason", "SECURITY_VIOLATION")
-                    }
+                    },
                 )
             return HTMLResponse(
                 status_code=403,
-                content=render_ip_blocked_html(client_ip, block_record)
+                content=render_ip_blocked_html(client_ip, block_record),
             )
 
-        # Tự động thanh lọc cache định kỳ
+        # Kiểm tra Origin cho các endpoint thay đổi trạng thái / phân tích tài liệu
+        if request.method in ("POST", "DELETE") and (
+            path.startswith("/api/v1/scan/")
+            or path.startswith("/api/v1/rebuttal")
+            or path.startswith("/api/v1/report/")
+        ):
+            origin = request.headers.get("origin")
+            if origin and not self._is_origin_allowed(origin, request):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Nguồn gốc yêu cầu (Origin) không được phép truy cập API."},
+                )
+
         self._cleanup_old_records(now)
 
-        # Bỏ qua kiểm tra rate-limit đối với tài nguyên tĩnh hoặc favicon
-        if path.startswith("/static") or path in ["/favicon.ico"]:
+        if path.startswith("/static") or path == "/favicon.ico":
             return await call_next(request)
 
-        # Lấy lịch sử truy cập của IP này
         ip_history = self.request_history.setdefault(client_ip, [])
         window_start = now - self.WINDOW_SECONDS
-
-        # Chỉ giữ lại các request trong khung thời gian 60 giây
         recent_requests = [entry for entry in ip_history if entry[0] > window_start]
         self.request_history[client_ip] = recent_requests
 
-        # Kiểm tra ngưỡng tải tệp (Upload Rate Limit)
         if "/scan/upload" in path or "/scan/async" in path:
             upload_count = sum(1 for entry in recent_requests if "/scan/upload" in entry[1] or "/scan/async" in entry[1])
             if upload_count >= self.UPLOAD_LIMIT:
                 return JSONResponse(
                     status_code=429,
                     content={
-                        "detail": f"Tường lửa an ninh: Tần suất tải tệp vượt quá ngưỡng an toàn ({self.UPLOAD_LIMIT} tệp/phút). Vui lòng đợi 60 giây trước khi thử lại.",
-                        "error_code": "RATE_LIMIT_EXCEEDED"
+                        "detail": f"Tường lửa an ninh: Tần suất tải tệp vượt quá ngưỡng an toàn ({self.UPLOAD_LIMIT} tệp/phút). Vui lòng đợi 60 giây.",
+                        "error_code": "RATE_LIMIT_EXCEEDED",
                     },
-                    headers={"Retry-After": "60"}
+                    headers={"Retry-After": "60"},
                 )
 
-        # Kiểm tra ngưỡng gọi API chung (Ngoại trừ endpoint polling trạng thái tiến trình ngầm)
-        if path.startswith("/api/") and "/scan/status/" not in path:
+        if path.startswith("/api/") and "/scan/status/" not in path and "/scan/stream/" not in path:
             if len(recent_requests) >= self.API_LIMIT:
                 return JSONResponse(
                     status_code=429,
                     content={
-                        "detail": "Tường lửa an ninh: Tần suất truy vấn API vượt quá giới hạn cho phép. Vui lòng giảm tốc độ truy cập.",
-                        "error_code": "RATE_LIMIT_EXCEEDED"
+                        "detail": "Tường lửa an ninh: Tần suất truy vấn API vượt quá giới hạn cho phép.",
+                        "error_code": "RATE_LIMIT_EXCEEDED",
                     },
-                    headers={"Retry-After": "60"}
+                    headers={"Retry-After": "60"},
                 )
 
-        # Ghi nhận request hợp lệ
         self.request_history[client_ip].append((now, path))
-
         return await call_next(request)

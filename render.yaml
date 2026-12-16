@@ -1,13 +1,22 @@
 services:
   - type: web
     name: synapeseducheck
-    env: docker
-    dockerfilePath: Dockerfile
+    runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: free
     region: singapore
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: PORT
-        value: 8000
-
+        value: "8000"
+      - key: ENV
+        value: production
+      - key: ENABLE_SWAGGER
+        value: "false"
+      - key: ENABLE_LIVE_EXTERNAL_APIS
+        value: "true"
+      - key: SYNAPES_HMAC_SECRET
+        generateValue: true
+      - key: SYNAPES_ADMIN_KEY
+        generateValue: true

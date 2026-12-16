@@ -1,72 +1,20 @@
-# 🔍 Academic AI Detection & Plagiarism Checker Engine
+# SYNAPES AUDIT v4.0 — Hệ thống Phân tích Tính toàn vẹn Học thuật
 
-Hệ thống dịch vụ Web & API phân tích tính toàn vẹn học thuật toàn diện:
-- **AI Detection:** Sử dụng cơ chế Zero-shot Binoculars (ICML 2024) dựa trên tỷ lệ Perplexity và Cross-Perplexity giữa cặp mô hình ngôn ngữ lớn (Observer vs Performer).
-- **Plagiarism Detection:** Băm $k$-shingling n-gram và MinHash Locality-Sensitive Hashing (LSH) cho phép tra cứu $O(1)$ trên tập kho văn bản lớn.
-- **Hạ tầng bất đồng bộ:** FastAPI Gateway + Celery Task Queue + Redis Broker + Docker Compose.
+Nền tảng web & API miễn phí 100% hỗ trợ rà soát toàn diện tài liệu học thuật (`.docx`, `.pdf`, `.txt`):
+- **Stylometry & Phân tích Văn phong AI:** Kết hợp độ bất ngờ từ vựng chuẩn hóa trên ngữ liệu thực (`wordfreq` VI/EN), biến thiên nhịp câu đa tầng (Multi-level Burstiness), phân tích mật độ sáo ngữ và chỉ số thực chứng định lượng (không dùng cấu trúc nhị phân cứng nhắc, miễn trừ toán học & mã giả CLRS).
+- **Đối soát Đạo văn & Paraphrase Ngữ nghĩa:** Truy vấn song song thời gian thực tới các kho tri thức công khai (`OpenAlex`, `CrossRef`, `arXiv`, `Wikipedia`) kết hợp MinHash LSH và so khớp khái niệm/hình thái từ (`rapidfuzz`), tính tách bạch **Trùng thô (Raw Similarity)** và **Trùng hiệu chỉnh (Net Similarity)**.
+- **Thẩm tra Nguồn & Chống Trích dẫn Ảo:** Đối chiếu trích dẫn nội văn `[n]` / `(Tác giả, Năm)` với Danh mục Tài liệu tham khảo và kiểm chứng tồn tại **DOI thật trực tiếp trên CrossRef**.
+- **Chính tả, Ngữ pháp & Công thức Toán (VI–EN):** Kiểm tra hình thái âm tiết Tiếng Việt, từ điển ngữ liệu VI/EN, và chuyển đổi công thức Word OMML sang LaTeX.
+- **Xuất Báo cáo Vector PDF & Xác thực QR:** Biên soạn Vector PDF qua `typst` kèm mã QR ký HMAC-SHA256 lưu trữ bền vững trên SQLite.
 
----
+## Triển khai & Chạy cục bộ
 
-## 📂 Cấu trúc thư mục
+Triển khai production miễn phí 100% trên Render (`render.yaml` + `Dockerfile`) với auto-deploy từ nhánh `main`: [https://synapeseducheck.onrender.com](https://synapeseducheck.onrender.com).
 
-```plaintext
-academic-checker-system/
-├── app/
-│   ├── api/v1/endpoints/
-│   │   └── scan.py             # API tiếp nhận văn bản & polling kết quả
-│   ├── core/
-│   │   ├── config.py           # Cấu hình Pydantic & tham số
-│   │   └── celery_app.py       # Khởi tạo Celery app kết nối Redis
-│   ├── engines/
-│   │   ├── ai_detector.py      # Binoculars Engine (PyTorch / Transformers)
-│   │   └── plagiarism.py       # MinHash LSH Engine (datasketch)
-│   ├── workers/
-│   │   └── tasks.py            # Celery background tasks
-│   └── main.py                 # FastAPI Application entrypoint
-├── frontend-components/
-│   └── Footer.tsx              # Component React/Next.js Footer chuẩn UI
-├── nginx/
-│   └── academic_checker.conf   # Cấu hình Nginx Reverse Proxy
-├── .github/workflows/
-│   └── deploy.yml              # CI/CD: Linting, Docker build GHCR & Auto deploy VPS
-├── docker-compose.yml          # Môi trường chạy Local
-├── docker-compose.prod.yml     # Môi trường chạy Production trên VPS
-├── Dockerfile                  # Docker Image đóng gói FastAPI & Worker
-├── pyproject.toml / .flake8    # Cấu hình Black & Flake8 PEP 8
-└── requirements.txt            # Danh sách thư viện Python
-```
-
----
-
-## 🚀 Khởi chạy cục bộ (Local Development)
-
-### 1. Khởi chạy bằng Docker Compose
 ```bash
-docker compose up --build
-```
-API Gateway sẽ sẵn sàng tại: `http://localhost:8000`  
-Tài liệu Swagger UI tương tác: `http://localhost:8000/docs`
-
-### 2. Kiểm tra API bằng Curl
-**Gửi văn bản quét:**
-```bash
-curl -X POST "http://localhost:8000/api/v1/scan" \
-     -H "Content-Type: application/json" \
-     -d '{"content": "Machine learning and artificial intelligence are transforming modern research methodologies across diverse academic fields."}'
-```
-*Phản hồi:*
-```json
-{"task_id": "964bc3e4-c5a4-44df-bfa5-715764d0473a", "status": "QUEUED"}
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-**Truy vấn kết quả:**
-```bash
-curl -X GET "http://localhost:8000/api/v1/scan/964bc3e4-c5a4-44df-bfa5-715764d0473a"
-```
-
----
-
-## 👨‍💻 Tác giả & Bản quyền
-- **Phát triển bởi:** KS Nguyễn Hoàng Thiện [SYNAPES EDU]
+## Tác giả & Liên hệ
+- **Tác giả dự án:** Nguyễn Hoàng Thiện [SYNAPES]
 - **Email liên hệ:** [nguyenhoangthien.hvt.15@gmail.com](mailto:nguyenhoangthien.hvt.15@gmail.com)
-

@@ -31,7 +31,8 @@ GREEK_SYMBOLS = {
     '≤': r'\le ', '≥': r'\ge ', '≠': r'\ne ', '±': r'\pm ', '×': r'\times ', '÷': r'\div ',
     '∈': r'\in ', '∉': r'\notin ', '⊂': r'\subset ', '⊆': r'\subseteq ',
     '→': r'\to ', '⇒': r'\implies ', '⇔': r'\iff ', '↔': r'\leftrightarrow ',
-    '∞': r'\infty ', '∂': r'\partial ', '∇': r'\nabla ', '∫': r'\int ', '∬': r'\iint ', '∮': r'\oint '
+    '∞': r'\infty ', '∂': r'\partial ', '∇': r'\nabla ',
+    '∫': r'\int ', '∬': r'\iint ', '∮': r'\oint ', '∑': r'\sum ', '∏': r'\prod '
 }
 
 def clean_math_text(text: str) -> str:
@@ -103,13 +104,14 @@ def omml_node_to_latex(elem: ET.Element) -> str:
         chr_elem = elem.find('m:naryPr/m:chr', OMML_NS)
         op_char = chr_elem.attrib.get(f'{{{OMML_NS["m"]}}}val', '∫') if chr_elem is not None else '∫'
         
-        op_latex = r'\int'
-        if op_char in ['∬', '∮', '∑', '∏']:
-            op_latex = GREEK_SYMBOLS.get(op_char, r'\int')
-        elif op_char == '∑':
-            op_latex = r'\sum'
-        elif op_char == '∏':
-            op_latex = r'\prod'
+        nary_map = {
+            '∑': r'\sum',
+            '∏': r'\prod',
+            '∬': r'\iint',
+            '∮': r'\oint',
+            '∫': r'\int',
+        }
+        op_latex = nary_map.get(op_char, r'\int')
             
         sub_elem = elem.find('m:sub', OMML_NS)
         sup_elem = elem.find('m:sup', OMML_NS)
@@ -219,9 +221,9 @@ def _enhance_math_segment(text: str) -> str:
     text = re.sub(rf'\b({vn_math_prefixes})[ \t]*([a-zA-Z][ \t]*=[ \t]*[^,;\s\(\)]+)', r'\1 $\2$ ', text, flags=re.IGNORECASE)
     text = re.sub(rf'\b({vn_math_prefixes})[ \t]*([a-zA-Z0-9_]+[ \t]*[≤≥<>=][ \t]*[a-zA-Z0-9_]+)', r'\1 $\2$ ', text, flags=re.IGNORECASE)
     
-    # Tách từ tiếng Việt phía sau công thức dính liền (VD: y=y(x)vớia≤x≤b -> $y=y(x)$ với $a \le x \le b$)
+    # Tách từ tiếng Việt phía sau công thức dính liền (chỉ khi ký tự đứng trước là toán tử hoặc dấu đóng ngoặc/số, tránh cắt giữa từ thường)
     vn_math_suffixes = r'(?:với|trong|khi|được|có|là|nối|chạy từ)'
-    text = re.sub(rf'([=≤≥\+\-\*/\(\)\]0-9a-zA-Z])({vn_math_suffixes})\b', r'\1 \2 ', text, flags=re.IGNORECASE)
+    text = re.sub(rf'([=≤≥\+\-\*/\(\)\]])({vn_math_suffixes})\b', r'\1 \2 ', text, flags=re.IGNORECASE)
     
     # Tách tọa độ điểm dính liền chữ: điểmA(0,-2) -> điểm $A(0, -2)$
     text = re.sub(r'\b(điểm|tại)[ \t]*([A-Z])[ \t]*\(([^)\n]+)\)', r'\1 $\2(\3)$ ', text)

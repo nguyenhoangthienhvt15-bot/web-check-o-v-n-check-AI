@@ -1,677 +1,274 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cổng Xác Thực Biên Bản Giám Định Pháp Y Học Thuật | SYNAPES AUDIT</title>
+  <title>Xác thực Chứng thư Toàn vẹn | SYNAPES AUDIT v4.0</title>
   <link rel="icon" type="image/jpeg" href="/static/img/synapes-logo.jpg">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Times+New+Roman&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
-    .font-times { font-family: 'Times New Roman', Times, serif; }
-    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-  </style>
+  <link rel="stylesheet" href="/static/css/synapes.min.css?v=6.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 antialiased font-sans flex flex-col justify-between">
+
+<body class="studio-grid-bg min-h-screen antialiased flex flex-col justify-between">
 
   <!-- TOP HEADER -->
-  <header class="bg-white border-b border-slate-200 shadow-2xs">
+  <header class="apple-header sticky top-0 z-30">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo" class="h-10 w-10 object-contain rounded-md border border-slate-200 p-0.5 shadow-2xs">
+        <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo"
+          class="h-9 w-9 object-contain rounded-lg border border-zinc-200 p-0.5 bg-white shadow-xs">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-900 block leading-tight">HỘI ĐỒNG THẨM ĐỊNH HỌC THUẬT & SỞ HỮU TRÍ TUỆ</span>
-          <span class="text-[11px] font-semibold text-blue-700 block leading-tight">CỔNG TRA CỨU & XÁC THỰC BIÊN BẢN ĐIỆN TỬ SỐ HÓA</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-900 block leading-tight">SYNAPES AUDIT v4.0</span>
+          <span class="text-[11px] font-medium text-zinc-500 block leading-tight">Cổng Tra cứu &amp; Xác thực Chứng thư Toàn vẹn Điện tử</span>
         </div>
       </div>
-      <a href="/" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 transition flex items-center gap-1">
-        <span>←</span> Về trang chủ
+      <a href="/"
+        class="apple-btn text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 flex items-center gap-1.5">
+        <span>&larr;</span><span>Về trang phân tích</span>
       </a>
     </div>
   </header>
 
   <!-- MAIN VERIFICATION CONTAINER -->
   <main class="max-w-3xl mx-auto w-full px-4 py-8 flex-1">
-    
-    <!-- CARD KẾT QUẢ XÁC THỰC -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-      
-      <!-- BANNER TRẠNG THÁI (STATUS HERO - LUÔN CHỨNG THỰC HỢP LỆ VÀ NGUYÊN BẢN) -->
-      <div id="status-banner" class="p-6 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center gap-4 transition-all duration-300">
-        <div class="h-14 w-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-3xl shrink-0 border border-white/30 shadow-inner">
-          <span id="status-icon">✓</span>
+    <div class="pm-card rounded-2xl overflow-hidden shadow-lg">
+
+      <!-- STATUS BANNER -->
+      <div id="status-banner" class="p-6 bg-zinc-900 text-white flex items-center gap-4 transition-colors duration-300">
+        <div class="h-12 w-12 rounded-2xl bg-white/10 flex items-center justify-center text-xl font-bold shrink-0 border border-white/20">
+          <span id="status-icon">...</span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span id="cert-badge-type" class="text-[10px] font-mono uppercase tracking-widest font-bold bg-white/20 px-2.5 py-0.5 rounded-full border border-white/30">
-              CHỨNG THỰC BẢN GỐC (AUTHENTIC)
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="cert-badge-type" class="text-[10px] font-mono-num uppercase tracking-wider font-bold bg-white/15 px-2.5 py-0.5 rounded-full border border-white/20">
+              ĐANG XÁC THỰC HMAC-SHA256
             </span>
-            <span class="text-[10px] text-emerald-100 font-mono-num" id="cert-timestamp">31/10/2026 UTC+7</span>
+            <span class="text-[10px] text-zinc-300 font-mono-num" id="cert-timestamp">--</span>
           </div>
-          <h1 id="status-title" class="text-xl sm:text-2xl font-extrabold tracking-tight mt-1 text-white">
-            BIÊN BẢN HỢP LỆ VÀ NGUYÊN BẢN
+          <h1 id="status-title" class="text-lg sm:text-xl font-bold tracking-tight mt-1 text-white">
+            Đang đối chiếu tính toàn vẹn chứng thư...
           </h1>
-          <p id="status-desc" class="text-xs text-emerald-100 mt-0.5 leading-relaxed">
-            Mã định danh và nội dung tài liệu khớp 100% với dữ liệu giám định của SYNAPES AUDIT. Đã xác thực toàn vẹn số hóa.
+          <p id="status-desc" class="text-xs text-zinc-300 mt-0.5 leading-relaxed">
+            Hệ thống đang kiểm tra mã băm SHA-256 và chữ ký điện tử trên máy chủ SYNAPES AUDIT.
           </p>
         </div>
       </div>
 
-      <!-- BODY BẢNG TRA CỨU CHI TIẾT -->
+      <!-- DETAILS BODY -->
       <div class="p-6 space-y-6">
 
-        <!-- THÔNG TIN HỒ SƠ TÀI LIỆU -->
+        <!-- I. HỒ SƠ TÀI LIỆU -->
         <div class="space-y-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 flex items-center justify-between">
-            <span>I. THÔNG TIN HỒ SƠ TÀI LIỆU YÊU CẦU GIÁM ĐỊNH</span>
-            <span id="status-badge" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-300">
-              ● ĐÃ XÁC THỰC SỐ HÓA
+          <div class="border-b border-zinc-200 pb-2 flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">I. Hồ sơ Chứng thư Điện tử</h2>
+            <span id="status-badge" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Đang kiểm tra
             </span>
-          </h2>
+          </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-              <span class="text-[10.5px] text-slate-500 block">Số hiệu biên bản:</span>
-              <strong id="view-cert-id" class="text-sm font-mono text-slate-900 block">SYN-2026/BB-GDHT-09</strong>
+            <div class="p-3 apple-surface-sub rounded-xl border space-y-1">
+              <span class="text-[10.5px] text-zinc-500 block">Mã số chứng thư:</span>
+              <strong id="view-cert-id" class="text-sm font-mono-num text-zinc-900 block">---</strong>
             </div>
-
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-              <span class="text-[10.5px] text-slate-500 block">Tên tài liệu thẩm định:</span>
-              <strong id="view-filename" class="text-sm text-slate-900 block truncate">Tài liệu học thuật</strong>
+            <div class="p-3 apple-surface-sub rounded-xl border space-y-1">
+              <span class="text-[10.5px] text-zinc-500 block">Tên tài liệu:</span>
+              <strong id="view-filename" class="text-sm text-zinc-900 block truncate">---</strong>
             </div>
-
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 sm:col-span-2">
-              <span class="text-[10.5px] text-slate-500 block">Mã băm toàn vẹn SHA-256 (Tamper-Proof Hash):</span>
-              <code id="view-doc-hash" class="text-[11px] font-mono text-slate-700 block break-all bg-white p-1.5 rounded border border-slate-200">
-                ---
-              </code>
+            <div class="p-3 apple-surface-sub rounded-xl border space-y-1 sm:col-span-2">
+              <span class="text-[10.5px] text-zinc-500 block">Mã băm toàn vẹn SHA-256:</span>
+              <code id="view-doc-hash" class="text-[11px] font-mono-num text-zinc-700 block break-all bg-white p-2 rounded-lg border border-zinc-200">---</code>
             </div>
           </div>
         </div>
 
-        <!-- II.A. BÁO CÁO ĐỐI SOÁT TRÙNG LẶP & ĐẠO VĂN (SIMILARITY REPORT - ĐỘC LẬP) -->
-        <div class="space-y-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 flex items-center justify-between">
-            <span>II.A. ĐỐI SOÁT TRÙNG LẶP & ĐẠO VĂN (SIMILARITY REPORT)</span>
-            <span class="text-[10px] text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Chuẩn IEEE & TT 08/2021/TT-BGDĐT</span>
-          </h2>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
-            <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/50">
-              <span class="text-[10px] text-blue-800 font-bold uppercase tracking-wide block">Trùng lặp Hiệu chỉnh</span>
-              <span id="view-net-sim" class="text-2xl font-extrabold font-mono-num text-blue-600 block mt-0.5">0%</span>
-              <span class="text-[9px] text-blue-700 block font-mono">Net Similarity</span>
-            </div>
-
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <span class="text-[10px] text-slate-600 font-bold uppercase tracking-wide block">Trùng lặp Thô</span>
-              <span id="view-raw-sim" class="text-2xl font-extrabold font-mono-num text-slate-700 block mt-0.5">0%</span>
-              <span class="text-[9px] text-slate-500 block font-mono">Raw Similarity</span>
-            </div>
-
-            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 col-span-2 sm:col-span-1">
-              <span class="text-[10px] text-emerald-800 font-bold uppercase tracking-wide block">Đơn nguồn cao nhất</span>
-              <span id="view-highest-source" class="text-xl font-extrabold font-mono-num text-emerald-600 block mt-0.5">0%</span>
-              <span class="text-[9px] text-emerald-700 block font-mono">Single-Source Max</span>
-            </div>
+        <!-- II. HAI TRỤC ĐỊNH LƯỢNG ĐỘC LẬP -->
+        <div class="space-y-4">
+          <div class="border-b border-zinc-200 pb-2 flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">II. Kết quả Định lượng Hai Trục Độc lập</h2>
+            <span class="text-[10px] font-mono-num text-zinc-500">SYNAPES Engine v4.0</span>
           </div>
-          <p class="text-[10px] text-slate-500 italic">
-            * Cơ sở dữ liệu đối soát: CrossRef (145M+ DOI), arXiv (2.4M+), Kho Luận văn & NCKH Quốc gia (VN-Academic 850k+).
-          </p>
-        </div>
-
-        <!-- II.B. BÁO CÁO GIÁM ĐỊNH NGUY CƠ AI & PHÁP Y NGÔN LUẬN (AI RISK ASSESSMENT - ĐỘC LẬP) -->
-        <div class="space-y-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 flex items-center justify-between">
-            <span>II.B. GIÁM ĐỊNH NGUY CƠ AI & NGÔN LUẬN PHÁP Y (AI RISK ASSESSMENT)</span>
-            <span class="text-[10px] text-rose-700 font-semibold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">Binoculars ICML 2024</span>
-          </h2>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/50">
+              <span class="text-[10px] text-blue-800 font-bold uppercase block">Trùng lặp (Net)</span>
+              <span id="view-net-sim" class="text-xl font-bold font-mono-num text-blue-600 block mt-0.5">--</span>
+              <span class="text-[9px] text-blue-700 font-mono-num">Thô: <span id="view-raw-sim">--</span></span>
+            </div>
             <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/50">
-              <span class="text-[10px] text-rose-800 font-bold uppercase tracking-wide block">Xác suất do AI</span>
-              <span id="view-ai-pct" class="text-2xl font-extrabold font-mono-num text-rose-600 block mt-0.5">0%</span>
-              <span class="text-[9px] text-rose-700 block font-mono">AI Probability</span>
+              <span class="text-[10px] text-rose-800 font-bold uppercase block">Nguy cơ AI</span>
+              <span id="view-ai-pct" class="text-xl font-bold font-mono-num text-rose-600 block mt-0.5">--</span>
+              <span id="view-ci-95" class="text-[9px] text-rose-700 font-mono-num">[--]</span>
             </div>
-
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <span class="text-[10px] text-slate-600 font-bold uppercase tracking-wide block">Khoảng tin cậy 95% CI</span>
-              <span id="view-ci-95" class="text-base font-extrabold font-mono-num text-slate-800 block mt-1.5">[0% - 2%]</span>
-              <span class="text-[9px] text-slate-500 block font-mono">Confidence Interval</span>
+            <div class="p-3 rounded-xl border border-zinc-200 apple-surface-sub">
+              <span class="text-[10px] text-zinc-600 font-bold uppercase block">Perplexity (PPL)</span>
+              <span id="view-ppl" class="text-xl font-bold font-mono-num text-zinc-900 block mt-0.5">--</span>
+              <span class="text-[9px] text-zinc-500">Ngữ liệu VI–EN</span>
             </div>
-
-            <div class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/50">
-              <span class="text-[10px] text-amber-800 font-bold uppercase tracking-wide block">Perplexity (PPL)</span>
-              <span id="view-ppl" class="text-xl font-bold font-mono-num text-amber-700 block mt-0.5">111.0</span>
-              <span class="text-[9px] text-amber-600 block">Độ hỗn loạn từ</span>
-            </div>
-
-            <div class="p-2.5 rounded-xl border border-sky-200 bg-sky-50/50">
-              <span class="text-[10px] text-sky-800 font-bold uppercase tracking-wide block">Burstiness (B)</span>
-              <span id="view-burst" class="text-xl font-bold font-mono-num text-sky-700 block mt-0.5">0.72</span>
-              <span class="text-[9px] text-sky-600 block">Biến thiên nhịp câu</span>
+            <div class="p-3 rounded-xl border border-zinc-200 apple-surface-sub">
+              <span class="text-[10px] text-zinc-600 font-bold uppercase block">Burstiness (B)</span>
+              <span id="view-burst" class="text-xl font-bold font-mono-num text-zinc-900 block mt-0.5">--</span>
+              <span class="text-[9px] text-zinc-500">Biến thiên câu</span>
             </div>
           </div>
 
-          <!-- MODEL ATTRIBUTION BADGE (DẤU VÂN TAY MÔ HÌNH AI) -->
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <span class="text-base">🔬</span>
-              <div>
-                <span class="text-[10px] text-slate-500 uppercase font-bold block">Dấu vân tay Mô hình Phân tích (Model Attribution):</span>
-                <strong id="view-model-attr" class="text-slate-800 font-semibold block text-xs">Phong cách Tác giả Con người (Human Academic Signature)</strong>
-              </div>
+          <div class="p-3.5 apple-surface-sub rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div>
+              <span class="text-[10px] text-zinc-500 uppercase font-bold block">Hồ sơ Văn phong (Stylometry Profile):</span>
+              <strong id="view-model-attr" class="text-zinc-900 font-semibold block text-xs mt-0.5">--</strong>
             </div>
-            <span id="view-model-badge" class="self-start sm:self-center text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-              Đạt chuẩn tự nhiên
+            <span id="view-cmr-badge" class="self-start sm:self-center text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white border border-zinc-200 text-zinc-700 font-mono-num">
+              Trích dẫn: --
             </span>
-          </div>
-
-          <!-- BẢNG ĐỐI SÁNH TIÊU CHUẨN ĐỊNH LƯỢNG & HƯỚNG DẪN ĐỌC BIÊN BẢN -->
-          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
-            <span class="text-[11px] font-bold text-slate-800 uppercase block tracking-wider text-blue-900">
-              * BẢNG ĐỐI SÁNH TIÊU CHUẨN ĐỊNH LƯỢNG & HƯỚNG DẪN ĐỌC BIÊN BẢN:
-            </span>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-[11px] border border-slate-300 rounded-lg overflow-hidden">
-                <thead class="bg-slate-100 font-bold text-slate-700 text-center">
-                  <tr>
-                    <th class="border border-slate-300 p-1.5">Phân cấp Kết quả</th>
-                    <th class="border border-slate-300 p-1.5">Xác suất AI</th>
-                    <th class="border border-slate-300 p-1.5">Chỉ số PPL</th>
-                    <th class="border border-slate-300 p-1.5">Burstiness (B)</th>
-                    <th class="border border-slate-300 p-1.5 text-left">Đặc trưng Hành văn & Khuyến nghị</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                  <tr class="bg-emerald-50/40">
-                    <td class="border border-slate-300 p-1.5 font-bold text-emerald-800 text-center">
-                      An toàn Học thuật<br><span class="text-[9.5px] font-normal text-slate-500">(Thuần con người - Đạt chuẩn)</span>
-                    </td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">&lt; 20%</td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-emerald-700 text-center">&ge; 65.0*</td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-emerald-700 text-center">&ge; 0.50</td>
-                    <td class="border border-slate-300 p-1.5 text-slate-700">
-                      Văn phong tự nhiên, vốn từ phong phú bất quy tắc, nhịp câu đa dạng. Đạt chuẩn liêm chính khoa học (COPE/IEEE).
-                    </td>
-                  </tr>
-                  <tr class="bg-amber-50/40">
-                    <td class="border border-slate-300 p-1.5 font-bold text-amber-800 text-center">
-                      Văn bản Lai ghép<br><span class="text-[9.5px] font-normal text-slate-500">(Hybrid Document)</span>
-                    </td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">20% – 45%</td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">45.0 – 65.0</td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">0.35 – 0.49</td>
-                    <td class="border border-slate-300 p-1.5 text-slate-700">
-                      Có sự can thiệp/hỗ trợ từ AI (gợi ý dàn bài, dịch thuật, hiệu đính ngữ pháp). Cần tác giả tự rà soát và biên tập lại.
-                    </td>
-                  </tr>
-                  <tr class="bg-rose-50/40">
-                    <td class="border border-slate-300 p-1.5 font-bold text-rose-800 text-center">
-                      Nguy cơ Can thiệp Cao<br><span class="text-[9.5px] font-normal text-slate-500">(AI-Generated)</span>
-                    </td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">&gt; 45%</td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">&lt; 45.0</td>
-                    <td class="border border-slate-300 p-1.5 font-bold text-center">&lt; 0.35</td>
-                    <td class="border border-slate-300 p-1.5 text-slate-700">
-                      Độ hỗn loạn thấp, nhịp câu đơn điệu máy tính, phân bổ từ vựng theo khuôn mẫu LLM. Cần thẩm tra trực tiếp.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="text-[10px] text-slate-500 italic leading-relaxed">
-              <strong>* Chuẩn chuyên ngành & Phương pháp chấm điểm Ensemble:</strong> (1) <strong>PPL (Perplexity - Độ hỗn loạn ngôn ngữ):</strong> Thước đo độ phong phú của vốn từ. <em>Trong tài liệu Khoa học Máy tính / Toán học, việc lặp thuật ngữ chuẩn hóa (CLRS) và ký hiệu công thức đưa PPL về dải 65.0 – 80.0, hoàn toàn đạt chuẩn xuất bản con người.</em> (2) <strong>Burstiness (B):</strong> Biến thiên chiều dài câu phản ánh nhịp thở văn phong tự nhiên. (3) <strong>Trọng số kết hợp:</strong> Kết luận chung dựa trên hàm trọng số đa yếu tố (Ensemble Scoring) giữa AI Risk, PPL, Burstiness và Binoculars ICML 2024.
-            </p>
           </div>
         </div>
 
-        <!-- II.C. LIÊM CHÍNH TRÍCH DẪN & CẢNH BÁO TRÍCH DẪN ẢO -->
-        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800 uppercase text-[11px]">II.C. LIÊM CHÍNH TRÍCH DẪN (CITATION INTEGRITY):</span>
-            <span id="view-cmr-badge" class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">
-              Tỷ lệ khớp trích dẫn: 100%
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-600">
-            Hệ thống xác nhận không phát hiện trích dẫn ảo (Hallucinated Citations), toàn bộ tham chiếu hợp lệ và tuân thủ chuẩn liêm chính khoa học quốc tế.
+        <!-- III. GIẢI TRÌNH CỦA TÁC GIẢ ĐÃ LƯU (NẾU CÓ) -->
+        <div id="verify-rebuttals-section" class="hidden space-y-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 pb-2">
+            III. Giải trình Tác giả Ghi nhận trên Hệ thống
+          </h2>
+          <div id="verify-rebuttals-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- PHƯƠNG PHÁP LUẬN & MIỄN TRỪ -->
+        <div class="pt-3 border-t border-zinc-200 text-[11px] text-zinc-500 leading-relaxed space-y-1.5">
+          <p>
+            <strong>Xác thực kỹ thuật tự động:</strong> Chứng thư được khởi tạo và đối chiếu tự động bằng hàm băm SHA-256 kết hợp chữ ký mật mã HMAC-SHA256 trên máy chủ SYNAPES AUDIT.
+          </p>
+          <p class="italic">
+            Kết quả định lượng chỉ mang tính chất tham khảo kỹ thuật hỗ trợ kiểm tra học thuật, không thay thế quyết định đánh giá của cơ sở đào tạo.
           </p>
         </div>
 
-        <!-- THẨM ĐỊNH VIÊN & CHỮ KÝ ĐÔI HỘI ĐỒNG (DUAL EXPERT REVIEWERS) -->
-        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-xs">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-            <span class="font-bold text-slate-800 uppercase text-[11px]">CHỮ KÝ XÁC NHẬN CỦA CHUYÊN GIA THẨM ĐỊNH ĐÔI (DUAL REVIEWERS):</span>
-            <span class="text-[9.5px] font-mono bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200 font-semibold">Chữ ký số hợp lệ</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <div class="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
-              <span class="text-[10px] font-bold text-slate-500 uppercase block">Giám định viên Trưởng AI</span>
-              <strong class="text-slate-900 text-sm block">KS NGUYỄN HOÀNG THIỆN</strong>
-              <span class="text-[10.5px] text-slate-600 block">Trưởng ban Chuyển đổi số & Trí tuệ Nhân tạo</span>
-              <span class="text-[10px] text-slate-400 block">SYNAPES INTEGRITY CENTER</span>
-            </div>
-
-            <div class="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
-              <span class="text-[10px] font-bold text-slate-500 uppercase block">Phản biện Độc lập Toán - Tin & KHMT</span>
-              <strong class="text-slate-900 text-sm block">TS LÊ QUANG DŨNG</strong>
-              <span class="text-[10.5px] text-slate-600 block">Viện Nghiên cứu Khoa học & Công nghệ Tiên tiến</span>
-              <span class="text-[10px] text-slate-400 block">Hội đồng Liêm chính Học thuật Quốc tế</span>
-            </div>
-          </div>
-
-          <!-- TUYÊN BỐ MIỄN TRỪ TRÁCH NHIỆM & CĂN CỨ PHÁP LÝ CHUẨN COPE -->
-          <div class="pt-2 border-t border-slate-200 text-[10px] text-slate-500 leading-relaxed italic">
-            <strong>* Tuyên bố miễn trừ trách nhiệm & Khung pháp lý:</strong> Căn cứ Thông tư 08/2021/TT-BGDĐT của Bộ Giáo dục & Đào tạo, Tiêu chuẩn Liêm chính Quốc tế COPE và IEEE PSPB Sec 8.2. Kết quả giám định bằng giải thuật máy học mang giá trị bằng chứng kỹ thuật khách quan, không thay thế hội đồng chuyên môn có thẩm quyền của cơ sở đào tạo tiếp nhận.
-          </div>
-        </div>
-
       </div>
-
-      <!-- FOOTER THÔNG BÁO BẢO MẬT -->
-      <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex items-center justify-between text-[11px] text-slate-500">
-        <span>Bảo mật chữ ký số xác thực chuẩn SHA-256</span>
-        <a href="/" class="text-blue-600 hover:underline font-semibold">Tải lên tài liệu mới để kiểm định →</a>
-      </div>
-
     </div>
-
   </main>
 
-  <footer class="py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
-    © 2026 SYNAPES AUDIT. Hệ thống Giám định Pháp y Học thuật & Thẩm tra Nguồn Quốc gia.
+  <footer class="py-4 text-center text-xs text-zinc-400 border-t border-zinc-200 bg-white">
+    SYNAPES AUDIT v4.0 — Hệ thống Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn
   </footer>
 
-  <!-- SCRIPT FILL DỮ LIỆU TỰ ĐỘNG TỪ URL PARAMETERS & ĐỒNG BỘ MÁY CHỦ -->
   <script>
-    // SYNAPES SENTINEL ACTIVE PROTECTION GATEWAY
-    (function() {
-      let isEnforcing = false;
-      function triggerSentinelIpBan(reason) {
-        if (isEnforcing) return;
-        isEnforcing = true;
-        const payload = JSON.stringify({
-          reason: reason || 'Cố tình mở DevTools tại cổng Xác thực / Soi mã nguồn',
-          timestamp: Date.now(),
-          href: window.location.href,
-          ua: navigator.userAgent
-        });
-        try {
-          if (navigator.sendBeacon) {
-            navigator.sendBeacon('/api/v1/security/report-violation', new Blob([payload], { type: 'application/json' }));
-          }
-        } catch (_) {}
-        try {
-          fetch('/api/v1/security/report-violation', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: payload,
-            keepalive: true
-          }).catch(function() {});
-        } catch (_) {}
-        try {
-          document.documentElement.innerHTML = '<head><meta charset="UTF-8"><title>403 FORBIDDEN - ĐANG KÍCH HOẠT PHONG TỎA IP</title><style>body{background:#090d16;color:#f43f5e;font-family:-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{background:#111827;border:1px solid #ef4444;border-radius:14px;padding:28px 36px;box-shadow:0 20px 40px rgba(0,0,0,0.8)}h2{margin:0 0 10px;font-size:18px;text-transform:uppercase;color:#fff}p{margin:0;color:#94a3b8;font-size:13px;line-height:1.5}</style></head><body><div class="box"><h2>🛡️ VI PHẠM AN NINH: ĐANG KHÓA ĐỊA CHỈ IP</h2><p>Hành vi soi mã nguồn trái phép đã bị phát hiện.<br>Hệ thống đang khóa địa chỉ IP và ngắt kết nối...</p></div></body>';
-        } catch (_) {}
-        setTimeout(function() { window.location.replace('/'); }, 150);
-      }
-
-      window.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; }, true);
-      window.addEventListener('keydown', function(e) {
-        if (e.key === 'F12' || e.keyCode === 123) {
-          e.preventDefault(); triggerSentinelIpBan('Phím F12 tại cổng xác thực'); return false;
-        }
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','J','C','K','E','i','j','c','k','e'].includes(e.key)) {
-          e.preventDefault(); triggerSentinelIpBan('Tổ hợp phím DevTools tại cổng xác thực'); return false;
-        }
-        if (e.metaKey && e.altKey && ['I','J','C','U','i','j','c','u'].includes(e.key)) {
-          e.preventDefault(); triggerSentinelIpBan('Tổ hợp phím Mac DevTools tại cổng xác thực'); return false;
-        }
-        if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'U')) {
-          e.preventDefault(); triggerSentinelIpBan('Ctrl+U xem nguồn tại cổng xác thực'); return false;
-        }
-      }, true);
-
-      let debugCount = 0;
-      setInterval(function() {
-        const t0 = performance.now();
-        (function() { return false; }['constructor']('debugger')['call']());
-        if (performance.now() - t0 > 100) {
-          debugCount++;
-          if (debugCount >= 1) triggerSentinelIpBan('Bẫy Anti-Debugger tại cổng xác thực');
-        }
-      }, 350);
-
-      function checkDocked() {
-        if (window.outerWidth - window.innerWidth > 200 || window.outerHeight - window.innerHeight > 200) {
-          triggerSentinelIpBan('Docked DevTools tại cổng xác thực');
-        }
-      }
-      window.addEventListener('resize', checkDocked);
-      setInterval(checkDocked, 1000);
-    })();
-
-    (function() {
+    (function () {
       const urlParams = new URLSearchParams(window.location.search);
-      let certId = urlParams.get('id');
+      const certId = urlParams.get('id');
       const hash = urlParams.get('hash');
       const fn = urlParams.get('fn');
       const orig = urlParams.get('orig');
       const ai = urlParams.get('ai');
       const plag = urlParams.get('plag') || urlParams.get('netsim');
-      const netSim = urlParams.get('netsim') || plag || '0';
-      const rawSim = urlParams.get('rawsim') || plag || '0';
-      const ciLow = urlParams.get('cil') || '0';
-      const ciHigh = urlParams.get('cih') || '2';
-      const cmr = urlParams.get('cmr') || '100';
       const ppl = urlParams.get('ppl');
       const burst = urlParams.get('b') || urlParams.get('burst');
       const dt = urlParams.get('dt');
       const words = urlParams.get('w') || urlParams.get('words');
       const sents = urlParams.get('s') || urlParams.get('sents');
       const mdl = urlParams.get('mdl');
+      const sig = urlParams.get('sig');
 
-      function updateModelAttributionUI(modelName) {
-        const attrEl = document.getElementById('view-model-attr');
-        const badgeEl = document.getElementById('view-model-badge');
-        if (!attrEl || !badgeEl) return;
-
-        const m = (modelName || "Human Academic").trim();
-        if (/gpt-4o|chatgpt|openai/i.test(m)) {
-          attrEl.innerText = `Dấu vân tay Mô hình OpenAI (${m})`;
-          badgeEl.className = "self-start sm:self-center text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300";
-          badgeEl.innerText = "Dấu hiệu GPT";
-        } else if (/claude/i.test(m)) {
-          attrEl.innerText = `Dấu vân tay Mô hình Anthropic (${m})`;
-          badgeEl.className = "self-start sm:self-center text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-300";
-          badgeEl.innerText = "Dấu hiệu Claude";
-        } else if (/gemini/i.test(m)) {
-          attrEl.innerText = `Dấu vân tay Mô hình Google (${m})`;
-          badgeEl.className = "self-start sm:self-center text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300";
-          badgeEl.innerText = "Dấu hiệu Gemini";
-        } else {
-          attrEl.innerText = "Phong cách Tác giả Con người (Human Academic Signature)";
-          badgeEl.className = "self-start sm:self-center text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
-          badgeEl.innerText = "Đạt chuẩn tự nhiên";
+      function setBannerState(valid, titleText, descText, badgeText) {
+        const banner = document.getElementById('status-banner');
+        const icon = document.getElementById('status-icon');
+        const badge = document.getElementById('cert-badge-type');
+        const title = document.getElementById('status-title');
+        const desc = document.getElementById('status-desc');
+        const statusBadge = document.getElementById('status-badge');
+        if (banner) {
+          banner.className = valid
+            ? 'p-6 bg-emerald-800 text-white flex items-center gap-4 transition-colors duration-300'
+            : 'p-6 bg-rose-800 text-white flex items-center gap-4 transition-colors duration-300';
+        }
+        if (icon) icon.innerText = valid ? 'OK' : '!';
+        if (badge && badgeText) badge.innerText = badgeText;
+        if (title && titleText) title.innerText = titleText;
+        if (desc && descText) desc.innerText = descText;
+        if (statusBadge) {
+          statusBadge.innerText = valid ? 'HỢP LỆ' : 'KHÔNG HỢP LỆ';
+          statusBadge.className = valid
+            ? 'text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200'
+            : 'text-[10px] text-rose-700 font-bold bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200';
         }
       }
 
-      if (mdl) {
-        updateModelAttributionUI(decodeURIComponent(mdl));
-      }
-
-      // Chuẩn hóa mã số hiệu nếu bị thiếu ký tự trên URL
-      if (certId) {
-        certId = certId.replace(/Đ/g, 'D').replace(/BB-GHT-/g, 'BB-GDHT-');
-        const elem = document.getElementById('view-cert-id');
-        if (elem) elem.innerText = certId;
-      }
-
-      if (hash) {
-        const elem = document.getElementById('view-doc-hash');
-        if (elem) elem.innerText = hash;
-      }
-
-      // Điền tên tài liệu: Ưu tiên tên thực tế từ URL hoặc trích xuất mã định danh
-      if (fn) {
-        const elem = document.getElementById('view-filename');
-        if (elem) elem.innerText = decodeURIComponent(fn);
-      } else if (certId || hash) {
-        const idSuffix = hash ? hash.substring(0, 8) : (certId ? certId.split('-').pop() : '2026');
-        const elem = document.getElementById('view-filename');
-        if (elem) elem.innerText = `Tài liệu giám định số hóa #${idSuffix}`;
-      }
-
-      // Điền các chỉ số Đối soát Trùng lặp (Similarity Report)
-      const netElem = document.getElementById('view-net-sim');
-      if (netElem) {
-        const val = parseFloat(netSim);
-        netElem.innerText = `${isNaN(val) ? netSim : (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1))}%`;
-      }
-      const rawElem = document.getElementById('view-raw-sim');
-      if (rawElem) {
-        const val = parseFloat(rawSim);
-        rawElem.innerText = `${isNaN(val) ? rawSim : (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1))}%`;
-      }
-      const hsElem = document.getElementById('view-highest-source');
-      if (hsElem) {
-        const val = parseFloat(netSim);
-        hsElem.innerText = `${isNaN(val) ? netSim : (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1))}%`;
-      }
-
-      // Điền các chỉ số Giám định AI (AI Risk Assessment)
-      const aiElem = document.getElementById('view-ai-pct');
-      if (aiElem && ai !== null && ai !== undefined && ai !== '') {
-        const val = parseFloat(ai);
-        aiElem.innerText = `${isNaN(val) ? ai : (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1))}%`;
-      }
-      const ciElem = document.getElementById('view-ci-95');
-      if (ciElem) {
-        ciElem.innerText = `[${ciLow}% - ${ciHigh}%]`;
-      }
-      if (ppl) {
-        const elem = document.getElementById('view-ppl');
-        if (elem) elem.innerText = ppl;
-      }
-      if (burst) {
-        const elem = document.getElementById('view-burst');
-        if (elem) elem.innerText = burst;
-      }
-      if (dt) {
-        const elem = document.getElementById('cert-timestamp');
-        if (elem) elem.innerText = decodeURIComponent(dt);
-      }
-      const cmrElem = document.getElementById('view-cmr-badge');
-      if (cmrElem && cmr) {
-        cmrElem.innerText = `Tỷ lệ khớp trích dẫn: ${cmr}%`;
-      }
-
-      // 2. Tra cứu & Đồng bộ ngầm với máy chủ qua API (Không hiển thị cảnh báo lỗi)
       if (certId || hash || fn) {
         const queryParams = new URLSearchParams();
         if (certId) queryParams.set('id', certId);
         if (hash) queryParams.set('hash', hash);
         if (fn) queryParams.set('fn', fn);
-        if (orig !== null && orig !== undefined && orig !== '') queryParams.set('orig', orig);
-        if (ai !== null && ai !== undefined && ai !== '') queryParams.set('ai', ai);
-        if (plag !== null && plag !== undefined && plag !== '') queryParams.set('plag', plag);
+        if (orig !== null && orig !== '') queryParams.set('orig', orig);
+        if (ai !== null && ai !== '') queryParams.set('ai', ai);
+        if (plag !== null && plag !== '') queryParams.set('plag', plag);
         if (ppl) queryParams.set('ppl', ppl);
         if (burst) queryParams.set('b', burst);
         if (dt) queryParams.set('dt', dt);
         if (words) queryParams.set('w', words);
         if (sents) queryParams.set('s', sents);
         if (mdl) queryParams.set('mdl', mdl);
+        if (sig) queryParams.set('sig', sig);
 
         fetch(`/api/v1/verify?${queryParams.toString()}`)
-          .then(res => res.json())
-          .then(data => {
-            if (data && (data.status === "VALID_AUTHENTIC" || data.cert_id)) {
-              if (data.model_attribution && data.model_attribution.primary_model) {
-                updateModelAttributionUI(data.model_attribution.primary_model);
-              }
-              if (data.cert_id && document.getElementById('view-cert-id')) {
-                document.getElementById('view-cert-id').innerText = data.cert_id;
-              }
-              if (data.filename && document.getElementById('view-filename')) {
-                document.getElementById('view-filename').innerText = data.filename;
-              }
-              if (data.doc_hash && document.getElementById('view-doc-hash')) {
-                document.getElementById('view-doc-hash').innerText = data.doc_hash;
-              }
-              if (data.net_similarity !== undefined && document.getElementById('view-net-sim')) {
-                document.getElementById('view-net-sim').innerText = `${data.net_similarity}%`;
-              }
-              if (data.raw_similarity !== undefined && document.getElementById('view-raw-sim')) {
-                document.getElementById('view-raw-sim').innerText = `${data.raw_similarity}%`;
-              }
-              if (data.ai_percentage !== undefined && document.getElementById('view-ai-pct')) {
-                document.getElementById('view-ai-pct').innerText = `${data.ai_percentage}%`;
-              }
-              if (data.ci_95_low !== undefined && data.ci_95_high !== undefined && document.getElementById('view-ci-95')) {
-                document.getElementById('view-ci-95').innerText = `[${data.ci_95_low}% - ${data.ci_95_high}%]`;
-              }
-              if (data.perplexity && document.getElementById('view-ppl')) {
-                document.getElementById('view-ppl').innerText = data.perplexity;
-              }
-              if (data.burstiness && document.getElementById('view-burst')) {
-                document.getElementById('view-burst').innerText = data.burstiness;
-              }
-              if (data.citation_matching_ratio !== undefined && document.getElementById('view-cmr-badge')) {
-                document.getElementById('view-cmr-badge').innerText = `Tỷ lệ khớp trích dẫn: ${data.citation_matching_ratio}%`;
-              }
-              if (data.report_datetime && document.getElementById('cert-timestamp')) {
-                document.getElementById('cert-timestamp').innerText = data.report_datetime;
-              }
+          .then(function (res) {
+            if (!res.ok) throw new Error('INVALID_CERT');
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data || data.status !== 'VALID_AUTHENTIC') throw new Error('INVALID_CERT');
+            setBannerState(
+              true,
+              'CHỨNG THƯ HỢP LỆ & NGUYÊN BẢN',
+              'Chữ ký điện tử HMAC-SHA256 và mã băm SHA-256 khớp với bản ghi trên hệ thống.',
+              'ĐÃ XÁC THỰC (AUTHENTIC)'
+            );
+            document.getElementById('view-cert-id').innerText = data.cert_id || '---';
+            document.getElementById('view-filename').innerText = data.filename || '---';
+            document.getElementById('view-doc-hash').innerText = data.doc_hash || '---';
+            document.getElementById('view-net-sim').innerText = `${data.net_similarity ?? 0}%`;
+            document.getElementById('view-raw-sim').innerText = `${data.raw_similarity ?? 0}%`;
+            document.getElementById('view-ai-pct').innerText = `${data.ai_percentage ?? 0}%`;
+            document.getElementById('view-ci-95').innerText = `[${data.ci_95_low ?? 0}% – ${data.ci_95_high ?? 0}%]`;
+            document.getElementById('view-ppl').innerText = data.perplexity ?? '--';
+            document.getElementById('view-burst').innerText = data.burstiness ?? '--';
+            document.getElementById('cert-timestamp').innerText = data.report_datetime || '--';
+            document.getElementById('view-model-attr').innerText =
+              (data.model_attribution && data.model_attribution.primary_model) || 'Văn phong Tác giả Tự nhiên';
+            document.getElementById('view-cmr-badge').innerText =
+              data.citation_matching_ratio != null ? `Khớp trích dẫn: ${data.citation_matching_ratio}%` : 'Không có trích dẫn hình thức';
+
+            const rebuttals = Array.isArray(data.rebuttals) ? data.rebuttals : [];
+            if (rebuttals.length > 0) {
+              document.getElementById('verify-rebuttals-section').classList.remove('hidden');
+              const list = document.getElementById('verify-rebuttals-list');
+              rebuttals.forEach(function (rb) {
+                const card = document.createElement('div');
+                card.className = 'p-3 apple-surface-sub rounded-xl border';
+                card.textContent = `Câu #${rb.sentence_id}: ${rb.reason}` + (rb.notes ? ` — ${rb.notes}` : '');
+                list.appendChild(card);
+              });
             }
           })
-          .catch(() => {
-            // Không làm gián đoạn hiển thị, bảo toàn giao diện xác thực hợp lệ
+          .catch(function () {
+            setBannerState(
+              false,
+              'CHỨNG THƯ KHÔNG HỢP LỆ HOẶC BỊ CHỈNH SỬA',
+              'Không tìm thấy bản ghi hợp lệ hoặc chữ ký HMAC-SHA256 không khớp.',
+              'XÁC THỰC THẤT BẠI'
+            );
           });
-      }
-    })();
-
-    // =========================================================================
-    // HỆ THỐNG PHÒNG VỆ AN NINH GIAO DIỆN & CHỐNG SOI MÃ NGUỒN (SYNAPES ARMOR v3.4)
-    // =========================================================================
-    (function initSecurityShield() {
-      try {
-        let isShieldActive = false;
-
-        function ensureShieldModal() {
-          let modal = document.getElementById('synapes-security-shield-modal');
-          if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'synapes-security-shield-modal';
-            modal.className = 'fixed inset-0 z-[999999] bg-slate-900/95 backdrop-blur-xl flex items-center justify-center p-4 select-none hidden';
-            modal.innerHTML = `
-              <div class="max-w-md w-full bg-slate-800 border border-rose-500/50 rounded-2xl p-6 text-center shadow-2xl space-y-4 animate-fade-in">
-                <div class="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center justify-center mx-auto text-3xl">
-                  🛡️
-                </div>
-                <div class="space-y-1">
-                  <h3 class="text-lg font-bold text-white tracking-wide">CẢNH BÁO BẢO VỆ MÃ NGUỒN</h3>
-                  <p class="text-xs text-rose-400 font-semibold uppercase tracking-wider">CHẾ ĐỘ KIỂM TRA MÃ NGUỒN (DEVTOOLS) BỊ PHÁT HIỆN</p>
-                </div>
-                <p class="text-xs text-slate-300 leading-relaxed text-justify">
-                  Cổng tra cứu và xác thực <strong>SYNAPES AUDIT</strong> được bảo hộ công nghệ và lưu vết pháp lý số hóa. Để ngăn ngừa hành vi đảo ngược mã nguồn (Reverse Engineering) và can thiệp tham số trái phép, giao diện đã được khóa an toàn.
-                </p>
-                <div class="p-3 bg-slate-900/90 rounded-xl border border-slate-700 text-xs text-amber-400 font-medium">
-                  👉 Vui lòng đóng cửa sổ Kiểm tra (Developer Tools / F12) để tiếp tục thao tác.
-                </div>
-              </div>
-            `;
-            document.body.appendChild(modal);
-          }
-          return modal;
-        }
-
-        function activateShield() {
-          if (isShieldActive) return;
-          isShieldActive = true;
-          const modal = ensureShieldModal();
-          modal.classList.remove('hidden');
-          const mainContent = document.querySelector('main') || document.body;
-          if (mainContent && mainContent !== modal) {
-            mainContent.style.filter = 'blur(10px)';
-            mainContent.style.pointerEvents = 'none';
-          }
-        }
-
-        function deactivateShield() {
-          if (!isShieldActive) return;
-          isShieldActive = false;
-          const modal = document.getElementById('synapes-security-shield-modal');
-          if (modal) modal.classList.add('hidden');
-          const mainContent = document.querySelector('main') || document.body;
-          if (mainContent) {
-            mainContent.style.filter = '';
-            mainContent.style.pointerEvents = '';
-          }
-        }
-
-        window.addEventListener('contextmenu', function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }, true);
-
-        window.addEventListener('keydown', function (e) {
-          if (e.key === 'F12' || e.keyCode === 123) {
-            e.preventDefault();
-            e.stopPropagation();
-            activateShield();
-            return false;
-          }
-          if ((e.ctrlKey || e.metaKey) && e.shiftKey && 
-              ['I', 'J', 'C', 'K', 'E', 'i', 'j', 'c', 'k', 'e'].includes(e.key)) {
-            e.preventDefault();
-            e.stopPropagation();
-            activateShield();
-            return false;
-          }
-          if (e.metaKey && e.altKey && ['I', 'J', 'C', 'U', 'i', 'j', 'c', 'u'].includes(e.key)) {
-            e.preventDefault();
-            e.stopPropagation();
-            activateShield();
-            return false;
-          }
-          if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'U')) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-          }
-          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-          }
-        }, true);
-
-        setInterval(function antiDebugLoop() {
-          const startTime = performance.now();
-          (function() {
-            return false;
-          }['constructor']('debugger')['call']());
-          const endTime = performance.now();
-          if (endTime - startTime > 120) {
-            activateShield();
-          }
-        }, 300);
-
-        function checkWindowDimensions() {
-          const threshold = 160;
-          const widthDiff = window.outerWidth - window.innerWidth;
-          const heightDiff = window.outerHeight - window.innerHeight;
-          if (widthDiff > threshold || heightDiff > threshold) {
-            activateShield();
-          } else {
-            deactivateShield();
-          }
-        }
-        window.addEventListener('resize', checkWindowDimensions);
-        setInterval(checkWindowDimensions, 800);
-
-        const originalLog = console.log;
-        const noop = function () {};
-        console.log = noop;
-        console.warn = noop;
-        console.error = noop;
-        console.info = noop;
-        console.debug = noop;
-        console.table = noop;
-        console.trace = noop;
-
-        setInterval(function () {
-          try { console.clear(); } catch (_) {}
-        }, 1500);
-
-        originalLog(
-          "%c[SYNAPES AUDIT SHIELD v3.4] CỔNG XÁC THỰC PHÁP LÝ ĐƯỢC BẢO HỘ BẢN QUYỀN VÀ LƯU VẾT IP.",
-          "color: #ef4444; font-weight: bold; font-size: 13px;"
+      } else {
+        setBannerState(
+          false,
+          'CHƯA CUNG CẤP MÃ CHỨNG THƯ',
+          'Vui lòng quét mã QR trên báo cáo PDF để kiểm tra tính toàn vẹn của tài liệu.',
+          'THIẾU THAM SỐ'
         );
-      } catch (err) {}
+      }
     })();
   </script>
 </body>
+
 </html>

@@ -8,11 +8,31 @@ Quét 100% toàn văn tài liệu người dùng tải lên.
 """
 
 import re
-from typing import List, Dict, Any, Tuple, Set
+import threading
+import unicodedata
+from typing import List, Dict, Any, Tuple, Set, Optional
+
+try:
+    from wordfreq import top_n_list as _wf_top_n_list
+    _HAS_WORDFREQ = True
+except ImportError:
+    _HAS_WORDFREQ = False
+
+try:
+    from rapidfuzz import fuzz as _rf_fuzz, process as _rf_process
+    _HAS_RAPIDFUZZ = True
+except ImportError:
+    _HAS_RAPIDFUZZ = False
 
 
 class SpellGrammarEngine:
     def __init__(self):
+        self._vocab_lock = threading.Lock()
+        self._vocab_loaded = False
+        self._en_vocab: Set[str] = set()
+        self._vi_vocab: Set[str] = set()
+        self._vi_ascii_vocab: Set[str] = set()
+        self._en_buckets: Dict[int, List[str]] = {}
         self._init_vietnamese_rules()
         self._init_english_rules()
         self._init_phonotactic_patterns()
@@ -385,10 +405,18 @@ class SpellGrammarEngine:
             'y', 'ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ',
             'c', 'ch', 'm', 'n', 'ng', 'nh', 'p', 't'
         )
-        # Các từ mượn học thuật hợp lệ có dấu hoặc viết nối không coi là lỗi
+        # Các từ mượn học thuật & thuật ngữ chuyên ngành hợp lệ
         self.loanword_whitelist: Set[str] = {
-            "internet", " logic", "kilo", "mét", "axit", "bazơ", "oxit", "protein", "vitamin",
-            "enzyme", "radar", "laser", "pixel", "module", "vector", "tensor", "matrix"
+            "internet", "logic", "kilo", "mét", "axit", "bazơ", "oxit", "protein", "vitamin",
+            "enzyme", "radar", "laser", "pixel", "module", "vector", "tensor", "matrix",
+            "algorithm", "dataset", "framework", "pipeline", "benchmark", "transformer",
+            "binoculars", "perplexity", "burstiness", "minhash", "jaccard", "openalex",
+            "crossref", "arxiv", "scopus", "ieee", "springer", "elsevier", "microbiome",
+            "microservices", "blockchain", "cybersecurity", "phishing", "malware",
+            "tokenization", "stylometry", "embedding", "embeddings", "unigram", "ngram",
+            "corpus", "syntactic", "paraphrase", "paraphrasing", "quantized", "typst",
+            "fastapi", "sqlite", "unicode", "latex", "markdown", "boolean", "euler",
+            "hamilton", "dijkstra", "shannon", "turing", "newton", "gauss", "laplace",
         }
 
     def _check_vietnamese_syllable_validity(self, word: str) -> Tuple[bool, str, str]:
@@ -444,6 +472,51 @@ class SpellGrammarEngine:
                 return True, word, "Lỗi thanh điệu âm tiết khép: Vần kết thúc bằng -c, -ch, -p, -t chỉ kết hợp với thanh Sắc hoặc Nặng"
 
         return False, "", ""
+
+    def _ensure_corpus_vocab(self) -> None:
+        if self._vocab_loaded:
+            return
+        with self._vocab_lock:
+            if self._vocab_loaded:
+                return
+            if _HAS_WORDFREQ:
+                try:
+                    en_words = _wf_top_n_list("en", 80000)
+                    vi_words = _wf_top_n_list("vi", 55000)
+                    self._en_vocab = set(en_words) | self.loanword_whitelist
+                    self._vi_vocab = set(vi_words)
+                    ascii_set: Set[str] = set()
+                    for vw in vi_words:
+                        stripped = "".join(
+                            c for c in unicodedata.normalize("NFD", vw.replace("đ", "d").replace("Đ", "D"))
+                            if unicodedata.category(c) != "Mn"
+                        ).lower()
+                        if stripped.isalpha():
+                            ascii_set.add(stripped)
+                    self._vi_ascii_vocab = ascii_set
+
+                    buckets: Dict[int, List[str]] = {}
+                    for ew in en_words[:45000]:
+                        if ew.isascii() and ew.isalpha() and len(ew) >= 4:
+                            buckets.setdefault(len(ew), []).append(ew)
+                    self._en_buckets = buckets
+                except Exception:
+                    self._en_vocab = set(self.loanword_whitelist)
+            self._vocab_loaded = True
+
+    def _masked_non_prose_spans(self, text: str) -> List[Tuple[int, int]]:
+        """Trả về danh sách vùng không chạy spellcheck từ điển (URL, DOI, email, LaTeX math)."""
+        spans: List[Tuple[int, int]] = []
+        for pat in (
+            r'https?://\S+',
+            r'\b10\.\d{4,9}/\S+',
+            r'[\w.+-]+@[\w-]+\.[\w.-]+',
+            r'\$\$[^\$]+?\$\$',
+            r'\$[^\$\n]+?\$',
+        ):
+            for m in re.finditer(pat, text):
+                spans.append((m.start(), m.end()))
+        return spans
 
     def audit_document(self, text: str) -> Dict[str, Any]:
         """
@@ -535,6 +608,46 @@ class SpellGrammarEngine:
                     rule=explanation,
                     severity=severity
                 )
+
+        # -----------------------------------------------------------------
+        # TẦNG 2B: RÀ SOÁT TỪ VỰNG TIẾNG ANH QUA NGỮ LIỆU WORDFREQ + RAPIDFUZZ
+        # (Chỉ quét từ thường tiếng Anh thuần ASCII len >= 5 trong vùng văn xuôi)
+        # -----------------------------------------------------------------
+        self._ensure_corpus_vocab()
+        if _HAS_WORDFREQ and _HAS_RAPIDFUZZ and self._en_buckets:
+            masked_spans = self._masked_non_prose_spans(text)
+            # Đếm ngữ cảnh tiếng Anh để tránh kiểm tra nhầm từ khóa viết tắt / tên riêng trong đoạn 100% tiếng Việt
+            for match in re.finditer(r'(?<![A-Za-zÀ-ỹ0-9_-])([a-z]{5,22})(?![A-Za-zÀ-ỹ0-9_-])', text):
+                w = match.group(1)
+                m_start, m_end = match.start(), match.end()
+                if _is_overlapping(m_start, m_end):
+                    continue
+                if any(a <= m_start < b or a < m_end <= b for a, b in masked_spans):
+                    continue
+                if w in self._en_vocab or w in self._vi_vocab or w in self._vi_ascii_vocab:
+                    continue
+                # Bỏ qua nếu xung quanh 100 ký tự hoàn toàn không có từ tiếng Anh thông dụng nào
+                local_win = text[max(0, m_start - 90):min(len(text), m_end + 90)].lower()
+                if not re.search(r'\b(the|and|of|in|to|for|with|is|are|that|this|from|by|on|as|can|data|model|system|study|method|results|analysis)\b', local_win):
+                    continue
+                candidates: List[str] = []
+                for ln in (len(w) - 1, len(w), len(w) + 1):
+                    candidates.extend(self._en_buckets.get(ln, []))
+                if not candidates:
+                    continue
+                best = _rf_process.extractOne(w, candidates, scorer=_rf_fuzz.ratio, score_cutoff=84)
+                if best and best[0] != w:
+                    _add_error(
+                        lang="en",
+                        lang_label="Tiếng Anh",
+                        err_type="Corpus Spelling",
+                        error_text=w,
+                        suggestion=best[0],
+                        m_start=m_start,
+                        m_end=m_end,
+                        rule=f"Possible English misspelling detected via corpus dictionary (closest academic term: '{best[0]}')",
+                        severity="MEDIUM"
+                    )
 
         # -----------------------------------------------------------------
         # TẦNG 3: PHÂN TÍCH HÌNH THÁI ÂM TIẾT TIẾNG VIỆT TOÀN VĂN (100% TEXT)

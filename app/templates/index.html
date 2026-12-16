@@ -4,1871 +4,701 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SYNAPES AUDIT | Hệ thống Giám định Tính toàn vẹn Học thuật & Thẩm tra Nguồn Trích dẫn</title>
+  <title>SYNAPES AUDIT v4.0 | Hệ thống Phân tích Toàn vẹn Học thuật & Đối soát Nguồn</title>
   <link rel="icon" type="image/jpeg" href="/static/img/synapes-logo.jpg">
+  <link rel="stylesheet" href="/static/css/synapes.min.css?v=6.0">
 
-  <!-- Tailwind CSS & Google Fonts (Plus Jakarta Sans, Newsreader Editorial Serif, JetBrains Mono) -->
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <!-- Chart.js cho Biểu đồ Cột và Biểu đồ Miền 5 Trục Pháp y -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <!-- Thư viện xuất bản PDF độc lập từng trang A4 chuẩn học thuật -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
-  <!-- KaTeX hỗ trợ biên dịch công thức toán học học thuật chuẩn xác -->
+  <!-- Chart.js & KaTeX (defer để không chặn First Paint) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-
-  <style>
-    /* ================= APPLE HIG / VERCEL GEIST / STRIPE EDITORIAL DESIGN SYSTEM ================= */
-    :root {
-      --font-sans: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'SF Pro Text', 'Inter', sans-serif;
-      --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
-      --font-serif: 'Times New Roman', Times, serif;
-      --font-editorial: 'Instrument Serif', Georgia, serif;
-      --surface-bg: #F5F5F7;
-      --surface-card: #FFFFFF;
-      --border-hairline: #E4E4E7;
-      --text-primary: #18181B;
-      --text-secondary: #52525B;
-      --text-muted: #71717A;
-    }
-
-    html,
-    body {
-      height: 100% !important;
-      max-height: 100% !important;
-      overflow: hidden !important;
-      margin: 0 !important;
-      padding: 0 !important;
-    }
-
-    body {
-      font-family: var(--font-sans);
-      background-color: var(--surface-bg) !important;
-      color: var(--text-primary) !important;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      letter-spacing: -0.011em;
-    }
-
-    .font-times {
-      font-family: var(--font-serif) !important;
-      letter-spacing: normal !important;
-    }
-
-    .font-mono-num {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-    }
-
-    /* Thanh điều hướng Topbar chuẩn Apple Frosted Glass */
-    header {
-      background-color: rgba(255, 255, 255, 0.92) !important;
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      border-bottom: 1px solid rgba(24, 24, 27, 0.08) !important;
-      color: #18181B !important;
-      position: relative;
-      z-index: 30;
-      height: 54px !important;
-      min-height: 54px !important;
-      max-height: 54px !important;
-      overflow: hidden !important;
-      flex-shrink: 0 !important;
-    }
-
-    /* Vùng làm việc chính: Nền giấy kỹ thuật Apple Studio + Dot Matrix mảnh */
-    .main-viewport {
-      background-color: transparent !important;
-      position: relative;
-    }
-
-    #canvas-rgb-bg {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      right: 396px;
-      pointer-events: none;
-      z-index: 0;
-      background-color: #F4F4F5 !important;
-      background-image: radial-gradient(rgba(24, 24, 27, 0.075) 1px, transparent 1px) !important;
-      background-size: 20px 20px !important;
-      opacity: 1 !important;
-    }
-
-    /* Trang giấy hiển thị tài liệu: Bóng đổ vật lý đa tầng chuẩn Apple Pages / Craft */
-    .drive-paper-page {
-      background-color: #FFFFFF !important;
-      background: #FFFFFF !important;
-      position: relative;
-      z-index: 10;
-      box-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.04),
-        0 12px 32px -4px rgba(24, 24, 27, 0.07),
-        0 0 0 1px rgba(24, 24, 27, 0.06) !important;
-      color: #18181B !important;
-    }
-
-    /* Bảng điều khiển phân tích & Sidebar: Tinh gọn chuẩn Stripe / Linear */
-    aside {
-      background-color: #FAFAFA !important;
-      border-left: 1px solid #E4E4E7 !important;
-      color: #18181B !important;
-      position: relative;
-      z-index: 20;
-    }
-
-    .pm-card {
-      background-color: #FFFFFF !important;
-      border: 1px solid #E4E4E7 !important;
-      color: #18181B !important;
-      box-shadow: 0 1px 2px 0 rgba(24, 24, 27, 0.03) !important;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .pm-card:hover {
-      border-color: #D4D4D8 !important;
-      box-shadow: 0 2px 6px -1px rgba(24, 24, 27, 0.05) !important;
-    }
-
-    .pm-subcard {
-      background-color: #FAFAFA !important;
-      border-color: #E4E4E7 !important;
-      color: #18181B !important;
-    }
-
-    .pm-muted-text {
-      color: #71717A !important;
-    }
-
-    /* Highlight văn bản học thuật trên Paper */
-    .hl-high-ai {
-      background-color: rgba(225, 29, 72, 0.14);
-      border-bottom: 1.5px solid #E11D48;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .hl-high-ai:hover {
-      background-color: rgba(225, 29, 72, 0.26);
-    }
-
-    .hl-medium-ai {
-      background-color: rgba(217, 119, 6, 0.14);
-      border-bottom: 1.5px dashed #D97706;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .hl-medium-ai:hover {
-      background-color: rgba(217, 119, 6, 0.26);
-    }
-
-    .hl-plag {
-      background-color: rgba(37, 99, 235, 0.14);
-      border-bottom: 1.5px solid #2563EB;
-      cursor: pointer;
-    }
-
-    .hl-semantic {
-      background-color: rgba(124, 58, 237, 0.14);
-      border-bottom: 1.5px dashed #7C3AED;
-      cursor: pointer;
-    }
-
-    .hl-human {
-      transition: background 0.15s;
-      cursor: pointer;
-    }
-
-    .hl-human:hover {
-      background-color: rgba(5, 150, 105, 0.09);
-    }
-
-    .spell-error-word {
-      text-decoration: underline wavy #DC2626 1.75px !important;
-      text-underline-offset: 3.5px !important;
-      cursor: pointer !important;
-      position: relative !important;
-      background-color: rgba(220, 38, 38, 0.06) !important;
-      border-radius: 2px !important;
-      transition: background-color 0.15s ease !important;
-    }
-    .spell-error-word:hover {
-      background-color: rgba(220, 38, 38, 0.18) !important;
-    }
-    .hl-plain-free {
-      background-color: transparent !important;
-      color: inherit !important;
-      cursor: pointer !important;
-      border-bottom: none !important;
-    }
-    .active-sent {
-      outline: 1.5px solid #18181B !important;
-      background-color: rgba(24, 24, 27, 0.08) !important;
-      border-radius: 2px;
-    }
-
-    .hl-header {
-      font-weight: 700;
-      color: #18181B;
-      margin: 14px 0 6px 0;
-      font-size: 11pt;
-    }
-
-    /* Scrollbars chuẩn macOS mỏng tinh tế */
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: #D4D4D8;
-      border-radius: 9999px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: #A1A1AA;
-    }
-
-    /* ================= HIỆU ỨNG THANH TIẾN TRÌNH CHUẨN APPLE / STRIPE ================= */
-    .ocean-wave-progress-container {
-      position: relative;
-      background: #F4F4F5;
-      border: 1px solid #E4E4E7;
-    }
-
-    .ocean-wave-bar {
-      background: linear-gradient(90deg, #18181B, #2563EB, #1D4ED8, #18181B);
-      background-size: 250% 100%;
-      animation: rgbOceanShift 4s ease infinite;
-      border-radius: 9999px;
-      position: relative;
-      overflow: hidden;
-      min-width: 24px;
-    }
-
-    @keyframes rgbOceanShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    .ocean-wave-layer {
-      display: none;
-    }
-
-    .ocean-wave-shimmer {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.25) 50%, transparent 100%);
-      background-size: 200% 100%;
-      animation: oceanShimmer 1.8s infinite;
-      pointer-events: none;
-    }
-
-    @keyframes oceanShimmer {
-      0% { background-position: -200% 0; }
-      100% { background-position: 200% 0; }
-    }
-  </style>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" defer></script>
 </head>
 
-<body class="theme-light h-screen flex flex-col overflow-hidden relative bg-[#F5F5F7]">
+<body class="theme-light h-screen flex flex-col overflow-hidden relative">
 
-  <!-- ================= TOPBAR (APPLE HIG / VERCEL GEIST MINIMAL HEADER) ================= -->
-  <header
-    class="h-[54px] min-h-[54px] max-h-[54px] shrink-0 flex items-center justify-between px-3 sm:px-5 z-30 select-none gap-2">
+  <!-- ================= INTRO OVERLAY (DAYTIME + AFTER 18:00 EVENING SYNC) ================= -->
+  <div id="synapes-intro-overlay"
+    class="fixed inset-0 z-[90] flex items-center justify-center select-none">
+    <video id="synapes-intro-video" autoplay muted playsinline preload="auto" disablepictureinpicture
+      class="w-full h-full max-w-[1040px] max-h-[84vh] object-contain pointer-events-none">
+    </video>
+    <button id="btn-skip-intro" type="button" onclick="finishIntroOverlay()"
+      class="apple-btn opacity-0 pointer-events-none fixed bottom-6 right-6 px-3.5 py-1.5 rounded-full bg-zinc-900/10 hover:bg-zinc-900/20 text-zinc-700 border border-zinc-300/80 text-[11px] font-medium tracking-tight transition-all duration-300 cursor-pointer backdrop-blur-md">
+      Bỏ qua &rarr;
+    </button>
+  </div>
 
-    <!-- Left: Brand Identity & Document Status -->
+  <!-- ================= APPLE FLOATING NOTIFICATION TOAST ================= -->
+  <div id="apple-toast"
+    class="apple-toast fixed top-4 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-full border border-white/15 shadow-2xl flex items-center gap-2.5 text-xs font-medium pointer-events-none max-w-[90vw]">
+    <span id="apple-toast-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="apple-toast-msg" class="truncate">Thông báo</span>
+  </div>
+
+  <!-- ================= DYNAMIC ISLAND LIVE SCAN PILL (SSE) ================= -->
+  <div id="live-scan-pill"
+    class="live-scan-pill rounded-full px-4 py-2 min-w-[280px] max-w-[92vw] sm:max-w-[520px] flex flex-col gap-1.5">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-blue-500 breathing-dot shrink-0"></span>
+        <span id="live-pill-stage" class="text-[11.5px] font-medium text-zinc-100 truncate">Đang khởi tạo...</span>
+      </div>
+      <span id="live-pill-pct" class="text-[11px] font-mono-num font-bold text-blue-400 shrink-0">0%</span>
+    </div>
+    <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+      <div id="live-pill-bar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 6%;"></div>
+    </div>
+  </div>
+
+  <!-- ================= TOPBAR (APPLE FROSTED GLASS) ================= -->
+  <header class="apple-header h-[54px] min-h-[54px] max-h-[54px] shrink-0 flex items-center justify-between px-3 sm:px-5 z-30 select-none gap-2">
+    <!-- Left: Brand Identity -->
     <div class="flex items-center gap-2.5 shrink min-w-0">
       <div class="flex items-center gap-2.5 shrink-0">
-        <div
-          class="h-8 w-8 rounded-lg bg-white p-0.5 border border-zinc-200/90 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs transition hover:border-zinc-300 cursor-pointer">
-          <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo"
-            class="h-full w-full object-contain rounded-[5px] select-none" />
+        <div class="h-8 w-8 rounded-lg bg-white p-0.5 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+          <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo" class="h-full w-full object-contain rounded-[5px] select-none" />
         </div>
         <div class="flex flex-col justify-center shrink-0">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-[13.5px] tracking-tight text-zinc-900" id="topbar-brand-title">SYNAPES AUDIT</span>
-            <span
-              class="text-[9.5px] px-1.5 py-0.2 rounded-md bg-zinc-100 text-zinc-600 font-mono-num border border-zinc-200/80 font-medium">v3.4</span>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-[13.5px] tracking-tight" id="topbar-brand-title">SYNAPES AUDIT</span>
+            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-600 font-mono-num border border-zinc-200 font-semibold">v4.0</span>
           </div>
-          <p class="text-[10px] text-zinc-500 leading-tight mt-0.5 hidden 2xl:block">Hệ thống Giám định Tính toàn vẹn Học thuật</p>
+          <p class="text-[10px] text-zinc-500 leading-tight mt-0.5 hidden 2xl:block">Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</p>
         </div>
       </div>
 
       <div class="h-4 w-px bg-zinc-200 hidden 2xl:block shrink-0"></div>
 
-      <!-- File Status Badge -->
       <div id="topbar-doc-badge"
-        class="hidden 2xl:flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-50 border border-zinc-200/80 text-xs transition shrink-0 whitespace-nowrap">
+        class="hidden 2xl:flex items-center gap-2 px-2.5 py-1 rounded-md apple-surface-sub border text-xs transition shrink-0 whitespace-nowrap">
         <span class="w-1.5 h-1.5 rounded-full bg-zinc-400 shrink-0" id="topbar-doc-status-dot"></span>
-        <span id="topbar-filename" class="font-medium text-zinc-700 truncate max-w-[140px] whitespace-nowrap text-[11.5px]">Sẵn sàng thẩm định</span>
-        <span id="topbar-meta"
-          class="text-[10.5px] text-zinc-400 font-mono-num border-l border-zinc-200 pl-2 whitespace-nowrap shrink-0">0 từ • 0 câu</span>
+        <span id="topbar-filename" class="font-medium truncate max-w-[140px] whitespace-nowrap text-[11.5px]">Sẵn sàng phân tích</span>
+        <span id="topbar-meta" class="text-[10.5px] text-zinc-400 font-mono-num border-l border-zinc-200 pl-2 whitespace-nowrap shrink-0">0 từ • 0 câu</span>
       </div>
     </div>
 
-    <!-- Center: Apple Segmented Control View Switcher -->
-    <div
-      class="flex items-center bg-zinc-100/90 p-0.5 rounded-lg border border-zinc-200/80 text-xs font-medium shrink-0">
-      <button id="btn-view-rich" onclick="switchDocumentView('rich')"
-        class="px-2.5 sm:px-3 py-1 rounded-[6px] transition flex items-center gap-1.5 font-semibold bg-white text-zinc-900 shadow-2xs border border-zinc-200/70 whitespace-nowrap text-[11.5px]">
-        <svg class="w-3.5 h-3.5 text-zinc-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    <!-- Center: Liquid Sliding Segmented Control -->
+    <div id="view-switcher-track" class="segmented-track text-xs font-medium shrink-0">
+      <div id="segmented-thumb" class="segmented-thumb" style="width: 82px; transform: translateX(0px);"></div>
+      <button id="btn-view-rich" type="button" onclick="switchDocumentView('rich')"
+        class="segmented-btn px-2.5 sm:px-3 py-1 rounded-[7px] flex items-center gap-1.5 font-semibold text-zinc-900 whitespace-nowrap text-[11.5px] cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         <span><span class="hidden sm:inline">Văn bản </span>gốc</span>
       </button>
-      <button id="btn-view-sentences" onclick="switchDocumentView('sentences')"
-        class="px-2.5 sm:px-3 py-1 rounded-[6px] transition flex items-center gap-1.5 text-zinc-600 hover:text-zinc-900 font-medium hover:bg-zinc-200/40 whitespace-nowrap text-[11.5px]">
-        <svg class="w-3.5 h-3.5 text-zinc-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
-        <span><span class="hidden sm:inline">Pháp y </span>câu</span>
-        <span id="total-sent-badge"
-          class="px-1.5 py-0.2 rounded text-[10px] font-mono-num bg-zinc-200/80 text-zinc-700 font-semibold ml-0.5">0</span>
+      <button id="btn-view-sentences" type="button" onclick="switchDocumentView('sentences')"
+        class="segmented-btn px-2.5 sm:px-3 py-1 rounded-[7px] flex items-center gap-1.5 text-zinc-500 hover:text-zinc-900 font-medium whitespace-nowrap text-[11.5px] cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+        <span><span class="hidden sm:inline">Chi tiết </span>câu</span>
+        <span id="total-sent-badge" class="px-1.5 py-0.2 rounded text-[10px] font-mono-num bg-zinc-200/80 text-zinc-700 font-semibold">0</span>
       </button>
-      <button id="btn-view-media" onclick="switchDocumentView('media')"
-        class="px-2.5 sm:px-3 py-1 rounded-[6px] transition flex items-center gap-1.5 text-zinc-600 hover:text-zinc-900 font-medium hover:bg-zinc-200/40 whitespace-nowrap text-[11.5px]">
-        <svg class="w-3.5 h-3.5 text-zinc-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-        <span><span class="hidden md:inline">Sơ đồ & </span>Bảng</span>
-        <span id="total-media-badge"
-          class="px-1.5 py-0.2 rounded text-[10px] font-mono-num bg-zinc-200/80 text-zinc-700 font-semibold ml-0.5">0</span>
+      <button id="btn-view-media" type="button" onclick="switchDocumentView('media')"
+        class="segmented-btn px-2.5 sm:px-3 py-1 rounded-[7px] flex items-center gap-1.5 text-zinc-500 hover:text-zinc-900 font-medium whitespace-nowrap text-[11.5px] cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        <span><span class="hidden md:inline">Hình &amp; </span>Bảng</span>
+        <span id="total-media-badge" class="px-1.5 py-0.2 rounded text-[10px] font-mono-num bg-zinc-200/80 text-zinc-700 font-semibold">0</span>
       </button>
     </div>
 
     <!-- Right: Controls & Primary Actions -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
-      <!-- Zoom controls -->
-      <div
-        class="hidden 2xl:flex items-center bg-zinc-100 rounded-md border border-zinc-200/80 p-0.5 text-[11px] text-zinc-700 font-mono-num shrink-0">
-        <button onclick="adjustZoom(-10)"
-          class="px-2 py-0.5 hover:bg-white rounded transition font-semibold text-zinc-500 hover:text-zinc-900">−</button>
-        <span id="zoom-text" class="px-2 font-medium">100%</span>
-        <button onclick="adjustZoom(10)"
-          class="px-2 py-0.5 hover:bg-white rounded transition font-semibold text-zinc-500 hover:text-zinc-900">+</button>
+      <div class="hidden xl:flex items-center apple-surface-sub rounded-md border p-0.5 text-[11px] font-mono-num shrink-0">
+        <button type="button" onclick="adjustZoom(-10)" class="apple-btn px-2 py-0.5 rounded font-semibold text-zinc-500 hover:text-zinc-900 cursor-pointer">&minus;</button>
+        <span id="zoom-text" class="px-1.5 font-medium">100%</span>
+        <button type="button" onclick="adjustZoom(10)" class="apple-btn px-2 py-0.5 rounded font-semibold text-zinc-500 hover:text-zinc-900 cursor-pointer">+</button>
       </div>
 
-      <!-- Badge Hạn Mức IP -->
-      <div id="header-quota-badge" onclick="showPaymentModal('header_badge')"
-        class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-semibold bg-emerald-50/90 text-emerald-800 border border-emerald-200/90 hover:bg-emerald-100/80 cursor-pointer transition whitespace-nowrap shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
-        <span id="header-quota-text">Lượt miễn phí: 2/2</span>
-      </div>
-
-      <!-- Tải báo cáo PDF chính -->
-      <button id="btn-download-pdf" onclick="downloadOfficialTimesNewRomanReportPDF()"
-        class="px-2.5 sm:px-3 py-1.5 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 font-semibold text-[11.5px] shadow-2xs transition flex items-center gap-1.5 hover:border-zinc-400 whitespace-nowrap shrink-0 cursor-pointer">
-        <svg class="w-3.5 h-3.5 text-zinc-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-        <span><span class="hidden lg:inline">Tải </span>Báo cáo PDF</span>
+      <!-- Theme Toggle (Light Studio / Soft Dark Studio) -->
+      <button id="btn-theme-toggle" type="button" onclick="toggleThemeMode()" title="Chuyển chế độ Sáng / Tối"
+        class="apple-btn w-8 h-8 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-zinc-600 hover:text-zinc-900 cursor-pointer shrink-0">
+        <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
       </button>
 
-      <!-- Nút tải tệp lên (Apple/Vercel Monochrome Obsidian CTA) -->
-      <button onclick="showUploadModal()" id="btn-upload-cta"
-        class="px-3 sm:px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-950 text-white font-semibold text-[11.5px] shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
-        <svg class="w-3.5 h-3.5 text-zinc-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-        <span>Tải tệp lên</span>
+      <!-- Free Access Badge -->
+      <div id="header-quota-badge"
+        class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+        <span id="header-quota-text">Miễn phí 100%</span>
+      </div>
+
+      <!-- Vector PDF Download -->
+      <button id="btn-download-pdf" type="button" onclick="downloadOfficialTimesNewRomanReportPDF()"
+        class="apple-btn px-2.5 sm:px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-semibold text-[11.5px] shadow-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span class="hidden sm:inline">Báo cáo PDF</span>
+      </button>
+
+      <!-- Upload / Paste Primary CTA -->
+      <button type="button" onclick="showUploadModal()" id="btn-upload-cta"
+        class="apple-btn px-3 sm:px-3.5 py-1.5 rounded-lg bg-zinc-900 text-white font-semibold text-[11.5px] shadow-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span>Phân tích</span>
+      </button>
+
+      <!-- Mobile Inspector Drawer Trigger -->
+      <button id="btn-mobile-inspector" type="button" onclick="toggleMobileInspector()" title="Mở bảng phân tích"
+        class="apple-btn lg:hidden w-8 h-8 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-zinc-700 cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/></svg>
       </button>
     </div>
-
   </header>
 
-  <!-- ================= MAIN WORKSPACE (VIEWER & ANALYTICS) ================= -->
-  <div class="flex-1 flex overflow-hidden relative">
+  <!-- ================= MAIN WORKSPACE (VIEWER + APPLE INSPECTOR) ================= -->
+  <div class="flex-1 flex overflow-hidden relative studio-grid-bg">
 
-    <!-- LỚP NỀN ARCHITECTURAL STUDIO CANVAS PHÍA SAU TỜ GIẤY -->
-    <div id="canvas-rgb-bg" class="absolute top-0 bottom-0 left-0 right-[396px] pointer-events-none z-0"></div>
+    <!-- Backdrop scrim cho Mobile Inspector -->
+    <div id="mobile-drawer-scrim" onclick="toggleMobileInspector(false)"
+      class="lg:hidden fixed inset-0 top-[54px] bg-zinc-950/40 backdrop-blur-xs z-40 hidden"></div>
 
-    <!-- LEFT: DOCUMENT VIEWER CANVAS (APPLE PAGES / EDITORIAL READER STYLE) -->
-    <main class="flex-1 main-viewport overflow-y-auto p-4 sm:p-8 flex justify-center relative z-10"
-      style="background: transparent !important;">
-
+    <!-- LEFT: APPLE PAGES A4 DOCUMENT VIEWER -->
+    <main class="flex-1 overflow-y-auto p-3 sm:p-8 flex justify-center relative z-10">
       <div id="drive-paper-container"
-        style="width: 820px; transform-origin: top center; background-color: #FFFFFF !important; background: #FFFFFF !important;"
-        class="drive-paper-page rounded-[4px] p-12 sm:p-16 min-h-[1100px] transition-transform duration-150 relative z-10">
+        style="transform-origin: top center;"
+        class="drive-paper-page rounded-[6px] p-6 sm:p-14 min-h-[1040px]">
+
         <!-- Document Header Meta -->
-        <div
-          class="border-b border-zinc-200 pb-3.5 mb-8 flex items-center justify-between font-times text-xs text-zinc-500">
+        <div class="border-b border-zinc-200 pb-3.5 mb-7 flex items-center justify-between font-times text-xs text-zinc-500 gap-2">
           <div>
-            <span class="font-bold text-zinc-800 uppercase tracking-wide">BẢN TRÌNH ĐỌC TÀI LIỆU HỌC THUẬT NGUYÊN BẢN</span>
-            <div id="paper-doc-sub" class="text-[11px] text-zinc-400 mt-0.5">Chuẩn chế bản Times New Roman • Khổ giấy tiêu chuẩn A4</div>
+            <span class="font-bold text-zinc-800 uppercase tracking-wide">BẢN TRÌNH ĐỌC TÀI LIỆU HỌC THUẬT</span>
+            <div id="paper-doc-sub" class="text-[11px] text-zinc-400 mt-0.5">Chuẩn chế bản Times New Roman • Bố cục A4</div>
           </div>
-          <div id="paper-date-time" class="font-mono-num text-[11px] text-zinc-500">03/11/2026</div>
+          <div id="paper-date-time" class="font-mono-num text-[11px] text-zinc-500 shrink-0">--/--/2026</div>
         </div>
 
-        <!-- Chế độ 1: Toàn bộ nội dung gốc -->
-        <div id="paper-rich-content" class="font-times text-base leading-relaxed space-y-4 text-zinc-900 text-justify">
-          <div class="text-center py-24 text-zinc-400 font-sans max-w-md mx-auto">
-            <div class="w-12 h-12 rounded-xl bg-zinc-100 border border-zinc-200/80 flex items-center justify-center mx-auto mb-4 text-zinc-500">
+        <!-- View 1: Rich Content + Initial Greeting -->
+        <div id="paper-rich-content" class="font-times text-base leading-relaxed space-y-4 text-justify">
+          <div class="text-center py-8 sm:py-12 font-sans max-w-xl mx-auto">
+            <!-- Thông điệp đánh máy Times New Roman sau hiệu ứng mở đầu -->
+            <div id="synapes-typewriter-box" class="border-y border-zinc-200 py-6 mb-8 px-3 text-center">
+              <p id="tw-line-1" class="font-times text-[17px] leading-relaxed text-zinc-900 min-h-[3.2rem]"></p>
+              <p id="tw-line-2" class="font-times text-[15px] italic font-semibold text-zinc-700 mt-3 min-h-[1.5rem]"></p>
+            </div>
+
+            <div class="w-12 h-12 rounded-2xl apple-surface-sub border flex items-center justify-center mx-auto mb-4 text-zinc-500">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
             </div>
-            <p class="text-sm font-semibold text-zinc-800 tracking-tight">Chưa có tài liệu nào được nạp vào trình giám định</p>
-            <p class="text-xs mt-1.5 text-zinc-500 mb-5 leading-relaxed">Tải lên tệp luận văn, bài báo khoa học hoặc báo cáo (.docx, .pdf) để thực hiện đối soát trùng lặp, giám định AI và rà soát chính tả học thuật.</p>
-            <button onclick="showUploadModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs shadow-2xs transition cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-              <span>Chọn tệp tài liệu để thẩm định</span>
+            <p class="text-sm font-semibold text-zinc-900 tracking-tight">Sẵn sàng phân tích tài liệu học thuật</p>
+            <p class="text-xs mt-1.5 text-zinc-500 mb-6 leading-relaxed max-w-md mx-auto">
+              Hỗ trợ tải tệp <span class="font-mono-num">.docx</span> / <span class="font-mono-num">.pdf</span> hoặc dán văn bản trực tiếp. Đối soát nguồn mở (OpenAlex, CrossRef, arXiv, Wikipedia), kiểm chứng DOI, rà soát chính tả VI–EN và phân tích Stylometry hoàn toàn miễn phí 100%.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+              <button type="button" onclick="showUploadModal('file')"
+                class="apple-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white font-semibold text-xs shadow-xs cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                <span>Chọn tệp tài liệu</span>
+              </button>
+              <button type="button" onclick="showUploadModal('paste')"
+                class="apple-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-semibold text-xs shadow-xs cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span>Dán văn bản trực tiếp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 2: Per-sentence list -->
+        <div id="paper-sentences-content" class="font-times text-base leading-relaxed space-y-3 hidden text-justify"></div>
+
+        <!-- View 3: Media & Tables -->
+        <div id="paper-media-content" class="hidden space-y-6 font-sans">
+          <div class="p-4 apple-surface-sub rounded-xl border">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-zinc-700 mb-2">Hình ảnh &amp; Sơ đồ phát hiện</h4>
+            <div id="media-findings-list" class="space-y-2.5 text-xs"></div>
+          </div>
+          <div class="p-4 apple-surface-sub rounded-xl border">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-zinc-700 mb-2">Bảng số liệu phát hiện</h4>
+            <div id="tables-findings-list" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- RIGHT: APPLE PAGES 3-TAB INSPECTOR SIDEBAR -->
+    <aside id="inspector-sidebar" class="apple-sidebar w-[396px] shrink-0 flex flex-col overflow-hidden">
+
+      <!-- Inspector Top Header & 3-Tab Segmented Switcher -->
+      <div class="px-3.5 pt-3 pb-2.5 border-b border-zinc-200 space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-3.5 rounded-xs bg-zinc-900 inline-block"></span>
+            <span class="text-[11px] font-bold uppercase tracking-[0.06em]">PHÂN TÍCH CHI TIẾT</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="side-verdict-badge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full apple-surface-sub border text-zinc-700">
+              Chờ phân tích
+            </span>
+            <button type="button" onclick="toggleMetricGuide()" title="Hướng dẫn đọc chỉ số"
+              class="apple-btn w-6 h-6 rounded-full border border-zinc-200 bg-white text-[11px] font-bold text-zinc-600 hover:text-zinc-900 flex items-center justify-center cursor-pointer">
+              ?
             </button>
           </div>
         </div>
 
-        <!-- Chế độ 2: Danh sách câu độc lập từng câu để đối soát -->
-        <div id="paper-sentences-content"
-          class="font-times text-base leading-relaxed space-y-3 text-zinc-900 hidden text-justify">
-        </div>
-
-        <!-- Chế độ 3: Giám định thành phần phi văn bản -->
-        <div id="paper-media-content" class="hidden space-y-6 font-sans">
-          <div class="p-4 bg-zinc-50 rounded-lg border border-zinc-200">
-            <h4 class="font-bold text-xs uppercase tracking-wider text-zinc-700 mb-2">Danh mục Hình ảnh & Sơ đồ khối phát hiện</h4>
-            <div id="media-findings-list" class="space-y-3 text-xs"></div>
+        <!-- Collapsible Compact Metric Guide Popover -->
+        <div id="metric-guide-panel" class="hidden p-3 rounded-xl apple-surface-sub border text-[10.5px] space-y-2 leading-relaxed">
+          <div class="flex items-center justify-between font-bold text-zinc-900">
+            <span>Thang chuẩn định lượng (v4.0)</span>
+            <button type="button" onclick="toggleMetricGuide()" class="text-zinc-400 hover:text-zinc-700 cursor-pointer">&times;</button>
           </div>
-          <div class="p-4 bg-zinc-50 rounded-lg border border-zinc-200">
-            <h4 class="font-bold text-xs uppercase tracking-wider text-zinc-700 mb-2">Danh mục Bảng biểu số liệu phát hiện</h4>
-            <div id="tables-findings-list" class="space-y-3 text-xs"></div>
-          </div>
-        </div>
-
-      </div>
-
-    </main>
-
-    <!-- RIGHT: APPLE / STRIPE / LINEAR FORENSIC ANALYTICS SIDEBAR -->
-    <aside class="w-[396px] border-l border-zinc-200/90 shrink-0 flex flex-col overflow-y-auto bg-[#FAFAFA]">
-
-      <!-- Sidebar Header -->
-      <div class="px-4 py-3 border-b border-zinc-200/80 flex items-center justify-between shrink-0 bg-white/95 backdrop-blur-md sticky top-0 z-20">
-        <div class="flex items-center gap-2">
-          <span class="w-1.5 h-3.5 rounded-xs bg-zinc-900 inline-block"></span>
-          <span class="text-[11.5px] font-bold uppercase tracking-[0.06em] text-zinc-900">BẢNG ĐIỀU KHIỂN PHÁP Y</span>
-        </div>
-        <span id="side-verdict-badge"
-          class="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200/90">
-          Chờ phân tích
-        </span>
-      </div>
-
-      <div class="p-3.5 space-y-3 flex-1">
-
-        <!-- ================= CARD 1: TỔNG QUAN ĐỐI SOÁT & GIÁM ĐỊNH ĐA TẦNG (2 TRỤC ĐỘC LẬP) ================= -->
-        <div id="card-report-similarity" onclick="handleCardMetricClick('similarity')" class="pm-card p-3.5 rounded-xl space-y-3 cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">I. ĐỐI SOÁT TRÙNG LẶP (SIMILARITY)</span>
-            <span
-              class="text-[9.5px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80 font-mono-num font-medium">
-              IEEE &amp; TT 08/2021
-            </span>
-          </div>
-
-          <div class="grid grid-cols-3 divide-x divide-zinc-200/80 border border-zinc-200/90 rounded-lg bg-zinc-50/50 text-center overflow-hidden">
-            <div class="p-2.5 bg-white/70">
-              <p class="text-[9.5px] text-zinc-600 uppercase tracking-wider font-semibold">Hiệu chỉnh</p>
-              <p id="stat-net-sim" class="text-lg font-bold font-mono-num text-blue-600 mt-0.5">0%</p>
-              <p class="text-[8.5px] text-zinc-400 font-mono mt-0.5">Net Similarity</p>
-            </div>
-            <div class="p-2.5">
-              <p class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium">Trùng thô</p>
-              <p id="stat-raw-sim" class="text-lg font-bold font-mono-num text-zinc-800 mt-0.5">0%</p>
-              <p class="text-[8.5px] text-zinc-400 font-mono mt-0.5">Raw Similarity</p>
-            </div>
-            <div class="p-2.5">
-              <p class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium">Đơn nguồn</p>
-              <p id="stat-highest-source" class="text-lg font-bold font-mono-num text-zinc-800 mt-0.5">0%</p>
-              <p class="text-[8.5px] text-zinc-400 font-mono mt-0.5">Single-Source</p>
-            </div>
-          </div>
-
-          <p class="text-[10px] text-zinc-400 text-center leading-tight" id="stat-plag-note">
-            Đã loại trừ trích dẫn hợp lệ trong ngoặc kép &amp; Danh mục Tham khảo.
+          <p class="text-zinc-600">
+            <strong>Hai trục độc lập:</strong> Tỷ lệ Trùng lặp (Similarity) và Xác suất AI (Stylometry) là hai trục độc lập, không cộng thành 100%.
+          </p>
+          <p class="text-zinc-600">
+            <strong>PPL (&ge; 65.0 tự nhiên) &amp; Burstiness (&ge; 0.50 đa dạng):</strong> Đo độc lập trên ngữ liệu thực VI–EN. Toán/mã giả CLRS được miễn trừ tự động.
           </p>
         </div>
 
-        <!-- ================= CARD 1B: BÁO CÁO II: GIÁM ĐỊNH NGUY CƠ AI (AI RISK ASSESSMENT) ================= -->
-        <div class="pm-card p-3.5 rounded-xl space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">II. GIÁM ĐỊNH NGUY CƠ AI</span>
-            <span
-              class="text-[9.5px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80 font-mono-num font-medium">
-              Binoculars ICML '24
-            </span>
-          </div>
-
-          <div class="grid grid-cols-3 divide-x divide-zinc-200/80 border border-zinc-200/90 rounded-lg bg-zinc-50/50 text-center overflow-hidden">
-            <div class="p-2.5 bg-white/70">
-              <p class="text-[9.5px] text-zinc-600 uppercase tracking-wider font-semibold">Xác suất AI</p>
-              <p id="stat-ai-pct" class="text-lg font-bold font-mono-num text-rose-600 mt-0.5">0%</p>
-              <p id="stat-ai-ratio" class="text-[8.5px] text-zinc-500 font-mono mt-0.5">0/0 câu</p>
-            </div>
-            <div onclick="handleCardMetricClick('ci_95')" class="p-2.5 cursor-pointer hover:bg-zinc-100/70 transition-colors">
-              <p class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium">95% CI</p>
-              <p id="stat-ci-95" class="text-xs font-bold font-mono-num text-zinc-800 mt-1.5">[0% - 2%]</p>
-              <p class="text-[8.5px] text-zinc-400 font-mono mt-1">Confidence</p>
-            </div>
-            <div onclick="handleCardMetricClick('yule_k')" class="p-2.5 cursor-pointer hover:bg-zinc-100/70 transition-colors">
-              <p class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium">Yule's K</p>
-              <p id="stat-yule-k" class="text-lg font-bold font-mono-num text-emerald-700 mt-0.5">85.0</p>
-              <p class="text-[8.5px] text-zinc-400 font-mono mt-0.5">Từ vựng</p>
-            </div>
-          </div>
-
-          <div onclick="handleCardMetricClick('citation')" class="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-50/80 border border-zinc-200/80 text-[10.5px] cursor-pointer hover:border-zinc-300 transition-colors">
-            <span class="font-medium text-zinc-600">Đối soát trích dẫn (CMR):</span>
-            <span id="stat-cmr-badge" class="font-semibold text-emerald-700 font-mono-num">Khớp 100% • 0 trích dẫn ảo</span>
-          </div>
+        <!-- 3-Tab Segmented Track -->
+        <div id="inspector-tab-track" class="segmented-track w-full text-[11px] font-semibold">
+          <div id="inspector-tab-thumb" class="segmented-thumb" style="width: 118px; transform: translateX(0px);"></div>
+          <button id="tab-btn-overview" type="button" onclick="switchInspectorTab('overview')"
+            class="segmented-btn flex-1 py-1.5 rounded-[7px] text-center text-zinc-900 cursor-pointer">
+            Tổng quan
+          </button>
+          <button id="tab-btn-sentence" type="button" onclick="switchInspectorTab('sentence')"
+            class="segmented-btn flex-1 py-1.5 rounded-[7px] text-center text-zinc-500 cursor-pointer">
+            Chi tiết câu
+          </button>
+          <button id="tab-btn-sources" type="button" onclick="switchInspectorTab('sources')"
+            class="segmented-btn flex-1 py-1.5 rounded-[7px] text-center text-zinc-500 cursor-pointer">
+            Nguồn &amp; Chính tả
+          </button>
         </div>
+      </div>
 
-        <!-- ================= CARD 2: CHẨN ĐOÁN BẢN CHẤT VĂN BẢN (HYBRID DOCUMENT) ================= -->
-        <div onclick="handleCardMetricClick('stylometry')" class="pm-card p-3.5 rounded-xl space-y-3 cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">BẢN CHẤT VĂN BẢN &amp; HÀNH VĂN</span>
-            <span
-              class="text-[9.5px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80 font-mono-num font-medium">Forensic
-              Stylometry</span>
-          </div>
+      <!-- Scrollable Tab Panes Container -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
 
-          <div id="stat-consistency-box"
-            class="p-2.5 rounded-lg border border-zinc-200/80 text-xs font-times leading-relaxed text-zinc-800 bg-zinc-50/60">
-            Hệ thống sẵn sàng giám định tài liệu theo mô hình phân tích phân cực lai ghép (Hybrid Document).
-          </div>
+        <!-- ================= TAB 1: TỔNG QUAN ================= -->
+        <div id="inspector-pane-overview" class="inspector-pane space-y-3">
 
-          <!-- Thông số NLP Khoa học Thực nghiệm (Perplexity & Burstiness) -->
-          <div class="grid grid-cols-2 divide-x divide-zinc-200/80 border border-zinc-200/90 rounded-lg bg-zinc-50/50 text-xs font-mono-num overflow-hidden">
-            <div onclick="handleCardMetricClick('ppl')" class="p-2.5 cursor-pointer hover:bg-zinc-100/70 transition-colors">
-              <span class="text-[10px] text-zinc-500 font-sans font-medium block">Perplexity (PPL)</span>
-              <strong id="m-ppl" class="text-sm text-zinc-900 mt-0.5 inline-block">--</strong>
-              <span class="text-[9px] text-zinc-400 font-sans block mt-0.5">Độ hỗn loạn ngôn ngữ</span>
+          <!-- Two Independent Activity Rings Summary -->
+          <div class="pm-card p-3.5 rounded-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">HAI TRỤC PHÂN TÍCH ĐỘC LẬP</span>
+              <span class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num text-zinc-600">Live APIs + Stylometry</span>
             </div>
-            <div onclick="handleCardMetricClick('burstiness')" class="p-2.5 cursor-pointer hover:bg-zinc-100/70 transition-colors">
-              <span class="text-[10px] text-zinc-500 font-sans font-medium block">Burstiness (B)</span>
-              <strong id="m-burst" class="text-sm text-zinc-900 mt-0.5 inline-block">--</strong>
-              <span class="text-[9px] text-zinc-400 font-sans block mt-0.5">Biến thiên nhịp câu</span>
-            </div>
-          </div>
 
-          <!-- DẤU ẤN MÔ HÌNH LLM (MODEL ATTRIBUTION FINGERPRINT) -->
-          <div class="p-2.5 rounded-lg border border-zinc-200/80 bg-zinc-50/50 space-y-1.5">
-            <div class="flex items-center justify-between text-[10.5px]">
-              <span class="font-semibold text-zinc-700">Dấu ấn Mô hình:</span>
-              <span id="stat-model-family-pill"
-                class="font-mono-num font-semibold text-[10px] text-zinc-700 bg-white px-2 py-0.5 rounded-md border border-zinc-200/90 shadow-2xs">Chờ phân tích (0%)</span>
-            </div>
-            <p id="stat-model-notes" class="text-[10px] text-zinc-500 italic font-times leading-snug">
-              Hệ thống sẵn sàng giám định phong cách ngôn ngữ và dấu ấn mô hình.
-            </p>
-          </div>
-
-          <!-- Biểu đồ Phân bổ Mật độ AI theo Các Mục Thực tế của Tài liệu -->
-          <div class="space-y-1.5 pt-1 border-t border-zinc-100">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="font-semibold text-zinc-800">Phân bổ AI theo cấu trúc mục:</span>
-              <span class="text-[9.5px] text-zinc-400 font-mono-num" id="section-chart-subtitle">Tài liệu gốc</span>
-            </div>
-            <div class="h-28 w-full">
-              <canvas id="barChartSections"></canvas>
-            </div>
-          </div>
-
-          <!-- Biểu đồ Miền 5 Trục Pháp y -->
-          <div class="space-y-1.5 pt-1 border-t border-zinc-100">
-            <span class="font-semibold text-[11px] text-zinc-800 block">Biểu đồ 5 trục tiêu chí học thuật:</span>
-            <div id="radar-chart-container" class="h-44 w-full flex items-center justify-center relative">
-              <canvas id="radarChartIntegrity"></canvas>
-              <div id="radar-locked-overlay" onclick="handleCardMetricClick('radar_chart')"
-                class="hidden absolute inset-0 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/95 backdrop-blur-xs flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-100/95 transition p-3 text-center">
-                <div class="w-8 h-8 rounded-full bg-zinc-200/70 flex items-center justify-center mb-1.5 text-zinc-700">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Ring 1: Net Similarity -->
+              <div class="p-2.5 rounded-xl apple-surface-sub border flex flex-col items-center text-center">
+                <div class="relative w-16 h-16 flex items-center justify-center">
+                  <svg class="w-16 h-16" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(161,161,170,0.22)" stroke-width="5" />
+                    <circle id="ring-sim-circle" class="activity-ring-progress" cx="32" cy="32" r="26" fill="none"
+                      stroke="#2563EB" stroke-width="5" stroke-linecap="round"
+                      stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+                  </svg>
+                  <span id="stat-net-sim" class="absolute text-sm font-bold font-mono-num text-blue-600">0%</span>
                 </div>
-                <span class="text-xs font-semibold text-zinc-800">Biểu đồ miền 5 trục học thuật</span>
-                <span class="text-[10.5px] text-blue-600 font-medium mt-0.5">Mở khóa từ gói Tiêu chuẩn (3.000đ) &rarr;</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ================= CARD III: BÁO CÁO KIỂM ĐỊNH CHÍNH TẢ & NGỮ PHÁP (2 NGÔN NGỮ VI - EN) ================= -->
-        <div onclick="handleCardMetricClick('spelling')" class="pm-card p-3.5 rounded-xl space-y-3 cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">III. RÀ SOÁT CHÍNH TẢ &amp; NGỮ PHÁP</span>
-            <span class="text-[9.5px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80 font-mono-num font-medium">
-              VI · EN (TOÀN VĂN)
-            </span>
-          </div>
-
-          <div class="grid grid-cols-3 divide-x divide-zinc-200/80 border border-zinc-200/90 rounded-lg bg-zinc-50/50 text-center overflow-hidden">
-            <div class="p-2 bg-white/70">
-              <span class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium block">Tổng lỗi</span>
-              <span id="stat-spell-total" class="font-bold text-base text-rose-600 font-mono-num mt-0.5 inline-block">0</span>
-            </div>
-            <div class="p-2">
-              <span class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium block">Tiếng Việt</span>
-              <span id="stat-spell-vi" class="font-bold text-sm text-zinc-800 font-mono-num mt-0.5 inline-block">0</span>
-            </div>
-            <div class="p-2">
-              <span class="text-[9.5px] text-zinc-500 uppercase tracking-wider font-medium block">Tiếng Anh</span>
-              <span id="stat-spell-en" class="font-bold text-sm text-zinc-800 font-mono-num mt-0.5 inline-block">0</span>
-            </div>
-          </div>
-
-          <div class="px-3 py-2 rounded-lg bg-zinc-50/80 border border-zinc-200/80 flex items-center justify-between">
-            <p id="stat-spell-summary" class="text-[10.5px] text-zinc-700 leading-snug">
-              Chưa phát hiện lỗi chính tả hoặc ngữ pháp trong văn bản.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button type="button" onclick="event.stopPropagation(); previewSpellGrammarReportPDF()"
-              class="py-1.5 px-2.5 bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200/90 rounded-lg font-semibold text-[10.5px] flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs">
-              <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-              <span>Đọc trước PDF</span>
-            </button>
-            <button type="button" id="btn-download-spell-pdf" onclick="event.stopPropagation(); handleSpellPdfDownloadClick()"
-              class="py-1.5 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
-              <svg class="w-3.5 h-3.5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Tải Báo cáo</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- ================= CARD: HƯỚNG DẪN ĐỌC CHỈ SỐ BÁO CÁO & BẢNG ĐỐI SÁNH TIÊU CHUẨN ================= -->
-        <div
-          class="pm-card p-3.5 rounded-xl space-y-2.5">
-          <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleMetricGuide()">
-            <div class="flex items-center gap-2.5">
-              <div class="w-7 h-7 rounded-lg bg-zinc-100 border border-zinc-200/80 flex items-center justify-center text-zinc-700 shrink-0">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-              </div>
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-[0.04em] text-zinc-900 block leading-tight">Hướng
-                  dẫn đọc chỉ số &amp; Bảng đối sánh</span>
-                <span class="text-[9.5px] text-zinc-500">Tiêu chuẩn định lượng pháp y học thuật SYNAPES</span>
-              </div>
-            </div>
-            <button type="button" id="guide-toggle-btn"
-              class="text-[10px] font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200/80 px-2.5 py-1 rounded-md border border-zinc-200/90 transition flex items-center gap-1 shrink-0">
-              <span>Chi tiết</span> <span id="guide-arrow" class="text-[9px]">▼</span>
-            </button>
-          </div>
-
-          <!-- Khung nội dung chi tiết -->
-          <div id="metric-guide-panel" class="space-y-2.5 text-[10.5px] pt-1">
-            <!-- 1. Ý nghĩa các chỉ số khoa học -->
-            <div
-              class="p-2.5 rounded-lg bg-zinc-50/70 border border-zinc-200/80 space-y-2 text-[10px] leading-relaxed">
-              <div>
-                <div class="font-semibold text-zinc-900 flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-zinc-800"></span>
-                  <span>Perplexity (PPL — Độ hỗn loạn ngôn ngữ):</span>
-                </div>
-                <p class="text-zinc-600 pl-3 mt-0.5">
-                  Đo mức độ bất ngờ và phong phú của vốn từ vựng. Người viết tự nhiên có <strong>PPL cao (&gt;
-                    85)</strong> do từ ngữ linh hoạt, bất quy tắc; AI có <strong>PPL thấp (&lt; 50)</strong> do chọn từ
-                  theo xác suất dự đoán máy móc.
+                <p class="text-[10.5px] font-semibold mt-1">Trùng lặp (Net)</p>
+                <p class="text-[9.5px] text-zinc-500 font-mono-num mt-0.5">
+                  Thô: <span id="stat-raw-sim">0%</span> • Đ.nguồn: <span id="stat-highest-source">0%</span>
                 </p>
               </div>
-              <div class="border-t border-zinc-200/60 pt-1.5">
-                <div class="font-semibold text-zinc-900 flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-zinc-800"></span>
-                  <span>Burstiness (B — Biến thiên nhịp câu):</span>
+
+              <!-- Ring 2: AI Risk -->
+              <div class="p-2.5 rounded-xl apple-surface-sub border flex flex-col items-center text-center">
+                <div class="relative w-16 h-16 flex items-center justify-center">
+                  <svg class="w-16 h-16" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(161,161,170,0.22)" stroke-width="5" />
+                    <circle id="ring-ai-circle" class="activity-ring-progress" cx="32" cy="32" r="26" fill="none"
+                      stroke="#E11D48" stroke-width="5" stroke-linecap="round"
+                      stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+                  </svg>
+                  <span id="stat-ai-pct" class="absolute text-sm font-bold font-mono-num text-rose-600">0%</span>
                 </div>
-                <p class="text-zinc-600 pl-3 mt-0.5">
-                  Đo sự co giãn và nhịp điệu giữa các câu liên tiếp. Người viết tự nhiên có <strong>B cao (&ge;
-                    0.60)</strong> nhờ câu dài ngắn đan xen cảm xúc; AI có <strong>B thấp (&lt; 0.40)</strong> do tạo
-                  các câu có độ dài đồng đều cơ học.
-                </p>
-              </div>
-              <div class="border-t border-zinc-200/60 pt-1.5">
-                <div class="font-semibold text-zinc-900 flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-zinc-800"></span>
-                  <span>Nguyên tắc Hai trục Độc lập (COPE &amp; IEEE):</span>
-                </div>
-                <p class="text-zinc-600 pl-3 mt-0.5">
-                  Trùng lặp (Similarity) và Tạo sinh AI (AI Risk) là hai trục không gian độc lập, không cộng dồn thành
-                  100%. Hệ thống rà soát tách bạch giữa tỷ lệ trùng lặp hiệu chỉnh (Net Similarity) và nguy cơ AI kèm
-                  khoảng tin cậy thống kê 95% CI.
-                </p>
+                <p class="text-[10.5px] font-semibold mt-1">Nguy cơ AI</p>
+                <p id="stat-ai-ratio" class="text-[9.5px] text-zinc-500 font-mono-num mt-0.5">0/0 câu</p>
               </div>
             </div>
 
-            <!-- 2. Bảng đối sánh mức độ chi tiết (Quantitative Benchmark Matrix) -->
-            <div class="rounded-lg border border-zinc-200/90 overflow-hidden bg-white">
-              <div
-                class="bg-zinc-50 px-2.5 py-1.5 text-[9.5px] font-bold text-zinc-700 uppercase tracking-wider border-b border-zinc-200/90 flex items-center justify-between">
-                <span>BẢNG ĐỐI SÁNH PHÂN CẤP TIÊU CHUẨN</span>
-                <span class="text-[8.5px] text-zinc-400 font-mono-num">ICML &amp; Stylometry</span>
+            <div class="grid grid-cols-3 divide-x divide-zinc-200 border border-zinc-200 rounded-lg apple-surface-sub text-center text-[10px]">
+              <div class="p-2">
+                <span class="text-zinc-500 block">Wilson 95% CI</span>
+                <strong id="stat-ci-95" class="font-mono-num text-zinc-800 block mt-0.5">[0% – 0%]</strong>
               </div>
-              <table class="w-full text-left text-[9.5px] border-collapse">
-                <thead>
-                  <tr class="bg-zinc-50/50 border-b border-zinc-200/80 text-zinc-500 font-semibold text-center text-[9px]">
-                    <th class="p-1.5 text-left">Phân cấp kết quả</th>
-                    <th class="p-1.5">Xác suất AI</th>
-                    <th class="p-1.5">PPL</th>
-                    <th class="p-1.5">Burstiness</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-100">
-                  <tr class="hover:bg-zinc-50/80">
-                    <td class="p-1.5 font-semibold text-emerald-700 leading-tight">
-                      <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1"></span>An toàn học thuật<br />
-                      <span class="text-[8px] font-normal text-zinc-500 pl-2.5">Thuần con người (Đạt chuẩn)</span>
-                    </td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-emerald-700">&lt; 20%</td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-zinc-700">&ge; 65.0*</td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-zinc-700">&ge; 0.50</td>
-                  </tr>
-                  <tr class="hover:bg-zinc-50/80">
-                    <td class="p-1.5 font-semibold text-amber-700 leading-tight">
-                      <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-1"></span>Văn bản Lai ghép<br />
-                      <span class="text-[8px] font-normal text-zinc-500 pl-2.5">Cần tác giả rà soát</span>
-                    </td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-amber-700">20% – 45%</td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-zinc-700">45.0 – 65.0</td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-zinc-700">0.35 – 0.49</td>
-                  </tr>
-                  <tr class="hover:bg-zinc-50/80">
-                    <td class="p-1.5 font-semibold text-rose-700 leading-tight">
-                      <span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-500 mr-1"></span>Nguy cơ can thiệp cao<br />
-                      <span class="text-[8px] font-normal text-zinc-500 pl-2.5">Can thiệp AI diện rộng</span>
-                    </td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-rose-700">&gt; 45%</td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-zinc-700">&lt; 45.0</td>
-                    <td class="p-1.5 text-center font-semibold font-mono-num text-zinc-700">&lt; 0.35</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="p-2">
+                <span class="text-zinc-500 block">Độ tin cậy</span>
+                <strong id="stat-reliability" class="font-mono-num text-zinc-800 block mt-0.5 truncate">--</strong>
+              </div>
+              <div class="p-2">
+                <span class="text-zinc-500 block">Yule's K</span>
+                <strong id="stat-yule-k" class="font-mono-num text-emerald-700 block mt-0.5">85.0</strong>
+              </div>
             </div>
 
-            <!-- Khuyến nghị hành động -->
-            <div class="text-[9.5px] text-zinc-600 leading-snug p-2.5 bg-zinc-50/80 rounded-lg border border-zinc-200/80">
-              <strong class="text-zinc-900">Khuyến nghị:</strong> Đạt chuẩn xuất bản khi <strong>Xác suất AI &lt; 20%</strong>, PPL &ge;
-              65.0 (Toán - Tin/Kỹ thuật) hoặc &ge; 75.0 (Xã hội), và Burstiness &ge; 0.50. <em>*Trong tài liệu Khoa học
-                Máy tính/Toán học, việc lặp thuật ngữ chuẩn hóa và công thức hình thức tự nhiên đưa PPL về dải 65.0 –
-                80.0, hoàn toàn đạt chuẩn tác giả con người.</em>
+            <p id="stat-plag-note" class="text-[10px] text-zinc-500 leading-tight text-center">
+              Đối soát trực tuyến OpenAlex, CrossRef, arXiv &amp; Wikipedia; tự động trừ trích dẫn ngoặc kép &amp; Danh mục tham khảo.
+            </p>
+          </div>
+
+          <!-- Stylometry Details & Charts -->
+          <div class="pm-card p-3.5 rounded-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">PHÂN TÍCH HÀNH VĂN &amp; BIỂU ĐỒ</span>
+              <span id="stat-model-family-pill" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold text-zinc-700">Chờ dữ liệu</span>
+            </div>
+
+            <div id="stat-consistency-box" class="p-2.5 rounded-lg border border-zinc-200 apple-surface-sub text-xs font-times leading-relaxed">
+              Tải tài liệu hoặc dán văn bản để tính Perplexity ngữ liệu, Burstiness và phân bổ theo từng mục.
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs font-mono-num">
+              <div class="p-2.5 rounded-lg apple-surface-sub border">
+                <span class="text-[10px] text-zinc-500 font-sans block">Perplexity (PPL)</span>
+                <strong id="m-ppl" class="text-sm mt-0.5 inline-block">--</strong>
+                <span class="text-[9px] text-zinc-400 font-sans block">Ngữ liệu VI–EN độc lập</span>
+              </div>
+              <div class="p-2.5 rounded-lg apple-surface-sub border">
+                <span class="text-[10px] text-zinc-500 font-sans block">Burstiness (B)</span>
+                <strong id="m-burst" class="text-sm mt-0.5 inline-block">--</strong>
+                <span class="text-[9px] text-zinc-400 font-sans block">Biến thiên nhịp câu</span>
+              </div>
+            </div>
+
+            <p id="stat-model-notes" class="text-[10.5px] text-zinc-500 italic font-times leading-snug"></p>
+
+            <div class="space-y-1.5 pt-2 border-t border-zinc-200">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold">Phân bổ theo cấu trúc mục:</span>
+                <span id="section-chart-subtitle" class="text-[9.5px] text-zinc-400 font-mono-num">Tài liệu gốc</span>
+              </div>
+              <div class="h-28 w-full"><canvas id="barChartSections"></canvas></div>
+            </div>
+
+            <div class="space-y-1.5 pt-2 border-t border-zinc-200">
+              <span class="font-semibold text-[11px] block">Biểu đồ 5 trục thực chứng:</span>
+              <div class="h-44 w-full flex items-center justify-center relative"><canvas id="radarChartIntegrity"></canvas></div>
             </div>
           </div>
         </div>
 
-        <!-- ================= CARD 3: THẨM ĐỊNH & ĐỐI SOÁT NGUỒN (3 DẠNG) ================= -->
-        <div onclick="handleCardMetricClick('sources')" class="pm-card p-3.5 rounded-xl space-y-3 cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">
-              IV. THẨM ĐỊNH NGUỒN TRÍCH DẪN (3 DẠNG)
-            </span>
-            <span id="badge-total-sources"
-              class="text-[9.5px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80 font-mono-num font-semibold">
-              0 nguồn
-            </span>
-          </div>
-
-          <!-- Dạng 1: Nguồn thiếu kiểm chứng -->
-          <div class="p-2.5 rounded-lg border border-zinc-200/90 bg-zinc-50/40 space-y-1.5">
+        <!-- ================= TAB 2: CHI TIẾT CÂU & GIẢI TRÌNH ================= -->
+        <div id="inspector-pane-sentence" class="inspector-pane space-y-3 hidden">
+          <div class="pm-card p-3.5 rounded-xl space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-zinc-900 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                <span>Dạng 1: Nguồn thiếu kiểm chứng</span>
-              </span>
-              <span id="badge-sources-type1"
-                class="text-[9.5px] px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200/80 font-mono-num font-semibold">0
-                nguồn</span>
+              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">PHÂN TÍCH TỪNG CÂU</span>
+              <span id="active-sent-id" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold">Câu #--</span>
             </div>
-            <p class="text-[10px] text-zinc-500 leading-snug pl-3">
-              Mạng xã hội, diễn đàn, báo lá cải, blog cá nhân (Cần cảnh báo / loại bỏ).
-            </p>
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="previewSourceReportPDF('type1')"
-                class="flex-1 py-1.5 px-2 rounded-lg border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 text-[10px] font-semibold transition flex items-center justify-center gap-1 shadow-2xs">
-                <svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>Đọc trước PDF</span>
-              </button>
-              <button onclick="downloadSourceReportPDF('type1')"
-                class="flex-1 py-1.5 px-2 rounded-lg border border-zinc-900 bg-zinc-900 hover:bg-zinc-800 text-white text-[10px] font-semibold transition flex items-center justify-center gap-1 shadow-2xs">
-                <svg class="w-3 h-3 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Tải Báo cáo</span>
-              </button>
-            </div>
-          </div>
 
-          <!-- Dạng 2: Nguồn khoa học uy tín -->
-          <div class="p-2.5 rounded-lg border border-zinc-200/90 bg-zinc-50/40 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-zinc-900 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span>Dạng 2: Nguồn khoa học uy tín</span>
-              </span>
-              <span id="badge-sources-type2"
-                class="text-[9.5px] px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200/80 font-mono-num font-semibold">0
-                nguồn</span>
+            <div id="active-sent-quote" class="p-3 rounded-lg border border-zinc-200 apple-surface-sub font-times text-xs italic leading-relaxed">
+              “Nhấn vào một câu bất kỳ trên trang tài liệu bên trái để xem chẩn đoán chi tiết...”
             </div>
-            <p class="text-[10px] text-zinc-500 leading-snug pl-3">
-              Google Scholar, CrossRef DOI, bài báo quốc tế (IEEE, ACM, Scopus, Nature).
-            </p>
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="previewSourceReportPDF('type2')"
-                class="flex-1 py-1.5 px-2 rounded-lg border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 text-[10px] font-semibold transition flex items-center justify-center gap-1 shadow-2xs">
-                <svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>Đọc trước PDF</span>
-              </button>
-              <button onclick="downloadSourceReportPDF('type2')"
-                class="flex-1 py-1.5 px-2 rounded-lg border border-zinc-900 bg-zinc-900 hover:bg-zinc-800 text-white text-[10px] font-semibold transition flex items-center justify-center gap-1 shadow-2xs">
-                <svg class="w-3 h-3 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Tải Báo cáo</span>
-              </button>
-            </div>
-          </div>
 
-          <!-- Dạng 3: Ma trận tổng hợp toàn diện -->
-          <div class="p-2.5 rounded-lg border border-zinc-200/90 bg-zinc-50/40 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-zinc-900 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                <span>Dạng 3: Ma trận tổng hợp toàn diện</span>
-              </span>
-              <span id="badge-sources-type3"
-                class="text-[9.5px] px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md border border-blue-200/80 font-mono-num font-semibold">0
-                nguồn</span>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-zinc-500 text-[11px]">Mức độ ghi nhận:</span>
+                <span id="active-sent-score" class="font-bold font-mono-num">--</span>
+              </div>
+              <div class="space-y-1 pt-1 border-t border-zinc-200">
+                <span class="font-semibold block text-[11px]">Lý do phân tích:</span>
+                <ul id="active-sent-diags" class="list-disc list-inside space-y-1 text-[11px] text-zinc-600 font-times">
+                  <li>Chưa chọn câu</li>
+                </ul>
+              </div>
             </div>
-            <p class="text-[10px] text-zinc-500 leading-snug pl-3">
-              Tổng hòa tất cả các nguồn tham chiếu toàn văn (chính thống &amp; phi chính thống).
-            </p>
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="previewSourceReportPDF('type3')"
-                class="flex-1 py-1.5 px-2 rounded-lg border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 text-[10px] font-semibold transition flex items-center justify-center gap-1 shadow-2xs">
-                <svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>Đọc trước PDF</span>
-              </button>
-              <button onclick="downloadSourceReportPDF('type3')"
-                class="flex-1 py-1.5 px-2 rounded-lg border border-zinc-900 bg-zinc-900 hover:bg-zinc-800 text-white text-[10px] font-semibold transition flex items-center justify-center gap-1 shadow-2xs">
-                <svg class="w-3 h-3 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Tải Báo cáo</span>
-              </button>
+
+            <div id="rewrite-box" class="pt-2 border-t border-zinc-200 space-y-1.5 hidden">
+              <div class="flex items-center justify-between">
+                <strong class="text-emerald-700 text-[11px] font-semibold">Đề xuất biên tập &amp; Khuyến nghị:</strong>
+                <button id="btn-copy-rewrite" type="button" onclick="copyRewriteText()"
+                  class="text-[10px] underline font-mono-num font-semibold cursor-pointer hidden">Sao chép</button>
+              </div>
+              <div id="rewrite-text" class="p-2.5 bg-emerald-50/70 rounded-lg border border-emerald-200 text-xs text-emerald-950 font-times leading-relaxed hidden"></div>
+              <p id="rewrite-guidance" class="text-[11px] text-zinc-600 italic font-times leading-relaxed"></p>
+            </div>
+
+            <!-- Giải trình học thuật lưu SQLite -->
+            <div id="rebuttal-box" class="pt-2.5 border-t border-zinc-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-zinc-600">Giải trình Tác giả (Lưu hồ sơ):</span>
+                <span id="rebuttal-status-pill" class="text-[9.5px] font-semibold px-2 py-0.5 rounded-md apple-surface-sub border text-zinc-600">Chưa giải trình</span>
+              </div>
+              <select id="rebuttal-reason-select"
+                class="w-full text-[11px] bg-white border border-zinc-300 rounded-lg p-1.5 font-sans focus:outline-none">
+                <option value="Cấu trúc giải thuật / Mã giả chuẩn mực">Cấu trúc giải thuật / Mã giả chuẩn mực</option>
+                <option value="Ký hiệu Toán học / Chứng minh hình thức">Ký hiệu Toán học / Chứng minh hình thức</option>
+                <option value="Thuật ngữ chuyên ngành bắt buộc">Thuật ngữ chuyên ngành bắt buộc</option>
+                <option value="Trích dẫn hợp lệ từ tài liệu gốc">Trích dẫn hợp lệ từ tài liệu gốc</option>
+                <option value="Tác giả tự biên soạn hoàn toàn">Tác giả tự biên soạn hoàn toàn</option>
+              </select>
+              <textarea id="rebuttal-notes" rows="2" placeholder="Ghi chú minh chứng bổ sung (tùy chọn)..."
+                class="w-full text-[11px] apple-surface-sub border border-zinc-300 rounded-lg p-2 font-sans focus:outline-none resize-none"></textarea>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="submitAcademicRebuttal()"
+                  class="apple-btn flex-1 text-[11px] font-semibold py-1.5 px-3 bg-zinc-900 text-white rounded-lg shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span>Lưu giải trình</span>
+                </button>
+                <button type="button" onclick="clearAcademicRebuttal()" id="btn-clear-rebuttal"
+                  class="apple-btn text-[10.5px] py-1.5 px-2.5 apple-surface-sub border rounded-lg hidden cursor-pointer">
+                  Xóa
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- ================= CARD 4: CHI TIẾT CÂU ĐANG CHỌN (SENTENCE DEEP-DIVE) ================= -->
-        <div onclick="handleCardMetricClick('sentence_dive')" class="pm-card p-3.5 rounded-xl space-y-3 cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">V. CHI TIẾT CÂU ĐANG CHỌN</span>
-            <span id="active-sent-id"
-              class="text-[9.5px] px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200/80 font-mono-num font-semibold text-zinc-700">Câu
-              #--</span>
-          </div>
+        <!-- ================= TAB 3: NGUỒN TRÍCH DẪN & CHÍNH TẢ ================= -->
+        <div id="inspector-pane-sources" class="inspector-pane space-y-3 hidden">
 
-          <div
-            class="p-3 rounded-lg border border-zinc-200/80 font-times text-xs italic leading-relaxed text-zinc-800 bg-zinc-50/60"
-            id="active-sent-quote">
-            “Chọn một câu bất kỳ trên trang tài liệu để xem phân tích pháp y chi tiết...”
-          </div>
-
-          <div class="space-y-1.5 text-xs">
+          <!-- Citation & Live DOI Integrity -->
+          <div class="pm-card p-3.5 rounded-xl space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-zinc-500 text-[11px]">Mức độ nghi vấn:</span>
-              <span id="active-sent-score" class="font-bold text-zinc-700 font-mono-num">--</span>
+              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">LIÊM CHÍNH TRÍCH DẪN &amp; DOI</span>
+              <span id="stat-cmr-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-num">Chờ đối soát</span>
             </div>
-            <div class="space-y-1 pt-1 border-t border-zinc-100">
-              <span class="font-semibold text-zinc-800 block text-[11px]">Chẩn đoán pháp y ngôn ngữ:</span>
-              <ul id="active-sent-diags" class="list-disc list-inside space-y-1 text-[11px] text-zinc-600 font-times">
-                <li>Chưa chọn câu</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Đề xuất biên tập học thuật bảo toàn ngữ pháp -->
-          <div id="rewrite-box" class="pt-2 border-t border-zinc-200/80 space-y-1.5 hidden">
-            <div class="flex items-center justify-between">
-              <strong class="text-emerald-700 text-[11px] font-semibold">Đề xuất biên tập học thuật:</strong>
-              <button onclick="copyRewriteText()"
-                class="text-[10px] text-zinc-700 hover:text-zinc-900 underline font-mono-num font-semibold">
-                Sao chép
-              </button>
-            </div>
-            <div id="rewrite-text"
-              class="p-2.5 bg-emerald-50/70 rounded-lg border border-emerald-200/80 text-xs text-emerald-950 font-times leading-relaxed">
-              --
-            </div>
-            <p id="rewrite-guidance" class="text-[10px] text-zinc-500 italic font-times">
-              --
+            <p id="cit-verdict-note" class="text-[11px] text-zinc-600 leading-relaxed">
+              Đối chiếu trích dẫn [n] / (Tác giả, Năm) với Danh mục Tài liệu tham khảo và kiểm chứng mã DOI thực tế qua CrossRef.
             </p>
+            <ul id="cit-hallucination-list" class="space-y-1 text-[10.5px] text-rose-700 hidden"></ul>
           </div>
 
-          <!-- KHU VỰC PHẢN BIỆN & GIẢI TRÌNH HỌC THUẬT (INTERACTIVE REBUTTAL MODE) -->
-          <div id="rebuttal-box" class="pt-2.5 border-t border-zinc-200/80 space-y-2">
+          <!-- Source Verification (3 Types - Honest Real Data) -->
+          <div class="pm-card p-3.5 rounded-xl space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold text-zinc-700 uppercase tracking-wider">Giải trình Học thuật
-                (Rebuttal):</span>
-              <span id="rebuttal-status-pill"
-                class="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200/80">Chưa
-                giải trình</span>
+              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">THẨM TRA NGUỒN TRÍCH DẪN</span>
+              <span id="badge-total-sources" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold">0 mục</span>
             </div>
-            <select id="rebuttal-reason-select"
-              class="w-full text-[11px] bg-white border border-zinc-300 rounded-lg p-1.5 font-sans text-zinc-800 focus:outline-none focus:border-zinc-900">
-              <option value="cs_algorithm">Cấu trúc giải thuật / Giả mã CLRS chuẩn mực</option>
-              <option value="math_formula">Ký hiệu Toán học / Bất biến logic hình thức</option>
-              <option value="standard_term">Thuật ngữ chuyên ngành bắt buộc</option>
-              <option value="authorized_quote">Trích dẫn hợp lệ theo chuẩn IEEE / COPE</option>
-              <option value="other">Giải trình khác...</option>
-            </select>
-            <textarea id="rebuttal-notes" rows="2" placeholder="Ghi chú minh chứng của tác giả (tùy chọn)..."
-              class="w-full text-[11px] bg-zinc-50/70 border border-zinc-300 rounded-lg p-2 font-sans focus:bg-white focus:outline-none focus:border-zinc-900 resize-none"></textarea>
-            <div class="flex items-center gap-2">
-              <button onclick="submitAcademicRebuttal()"
-                class="flex-1 text-[11px] font-semibold py-1.5 px-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg shadow-2xs transition flex items-center justify-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span>Lưu Giải trình</span>
-              </button>
-              <button onclick="clearAcademicRebuttal()" id="btn-clear-rebuttal"
-                class="text-[10.5px] py-1.5 px-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg transition hidden">
-                Hủy
-              </button>
+
+            <div class="p-2.5 rounded-lg apple-surface-sub border space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold">1. Nguồn / Trích dẫn cần kiểm chứng</span>
+                <span id="badge-sources-type1" class="text-[9.5px] px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200 font-mono-num font-semibold">0</span>
+              </div>
+              <p class="text-[10px] text-zinc-500 leading-snug">Chỉ hiển thị URL diễn đàn/mạng xã hội thực sự có trong bài hoặc DOI 404.</p>
+              <div class="flex gap-1.5 pt-1">
+                <button type="button" onclick="previewSourceReportPDF('type1')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
+                <button type="button" onclick="downloadSourceReportPDF('type1')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg apple-surface-sub border space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold">2. DOI xác thực &amp; Gợi ý khoa học</span>
+                <span id="badge-sources-type2" class="text-[9.5px] px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200 font-mono-num font-semibold">0</span>
+              </div>
+              <p class="text-[10px] text-zinc-500 leading-snug">DOI trong bài đã xác thực CrossRef + tài liệu gợi ý từ OpenAlex.</p>
+              <div class="flex gap-1.5 pt-1">
+                <button type="button" onclick="previewSourceReportPDF('type2')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
+                <button type="button" onclick="downloadSourceReportPDF('type2')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg apple-surface-sub border space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold">3. Ma trận tổng hợp nguồn</span>
+                <span id="badge-sources-type3" class="text-[9.5px] px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md border border-blue-200 font-mono-num font-semibold">0</span>
+              </div>
+              <div class="flex gap-1.5 pt-1">
+                <button type="button" onclick="previewSourceReportPDF('type3')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
+                <button type="button" onclick="downloadSourceReportPDF('type3')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+              </div>
             </div>
           </div>
+
+          <!-- Spell & Grammar Audit -->
+          <div class="pm-card p-3.5 rounded-xl space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">CHÍNH TẢ &amp; NGỮ PHÁP (VI · EN)</span>
+            </div>
+            <div class="grid grid-cols-3 divide-x divide-zinc-200 border border-zinc-200 rounded-lg apple-surface-sub text-center text-xs">
+              <div class="p-2"><span class="text-[9.5px] text-zinc-500 block">Tổng</span><strong id="stat-spell-total" class="font-mono-num text-rose-600 text-sm">0</strong></div>
+              <div class="p-2"><span class="text-[9.5px] text-zinc-500 block">Tiếng Việt</span><strong id="stat-spell-vi" class="font-mono-num text-sm">0</strong></div>
+              <div class="p-2"><span class="text-[9.5px] text-zinc-500 block">Tiếng Anh</span><strong id="stat-spell-en" class="font-mono-num text-sm">0</strong></div>
+            </div>
+            <p id="stat-spell-summary" class="text-[10.5px] text-zinc-600 leading-snug">Chưa ghi nhận lỗi chính tả hoặc ngữ pháp.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="previewSpellGrammarReportPDF()" class="apple-btn py-1.5 px-2 bg-white border border-zinc-200 rounded-lg font-semibold text-[10px] cursor-pointer">Xem PDF</button>
+              <button type="button" id="btn-download-spell-pdf" onclick="handleSpellPdfDownloadClick()" class="apple-btn py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+            </div>
+          </div>
+
         </div>
 
       </div>
 
-      <!-- Footer tác giả trên Sidebar -->
-      <div class="px-4 py-3 border-t border-zinc-200/80 text-[11px] text-zinc-500 text-center bg-white">
-        <div>Giám định viên: <strong class="text-zinc-900 font-semibold">KS Nguyễn Hoàng Thiện [SYNAPES EDU]</strong></div>
+      <!-- Footer trên Sidebar (Giữ nguyên đúng 2 mục theo yêu cầu, bỏ hoàn toàn chức danh giám định viên) -->
+      <div class="px-4 py-3 border-t border-zinc-200 text-[11px] text-zinc-500 text-center flex flex-col items-center gap-1.5 shrink-0">
         <a href="https://mail.google.com/mail/?view=cm&fs=1&to=nguyenhoangthien.hvt.15@gmail.com&su=LI%C3%8AN%20H%E1%BB%86%20NH%C3%80%20PH%C3%81T%20TRI%E1%BB%82N"
            target="_blank"
            rel="noopener noreferrer"
-           class="inline-flex items-center gap-1 mt-1 text-[10.5px] text-zinc-500 hover:text-zinc-900 transition-colors underline underline-offset-2 decoration-zinc-300">
+           class="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-600 hover:text-zinc-900 transition-colors underline underline-offset-2">
           <span>Liên hệ nhà phát triển</span>
           <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg>
         </a>
+        <button type="button" onclick="showDonateModal()"
+           class="apple-btn inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-700 hover:text-zinc-900 transition-colors underline underline-offset-2 cursor-pointer">
+          <svg class="w-3 h-3 text-rose-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
+          <span>Ủng hộ nhà phát triển</span>
+        </button>
       </div>
 
     </aside>
 
   </div>
 
-  <!-- ================= UPLOAD MODAL DIALOG (APPLE / LINEAR CLEAN DIALOG) ================= -->
+  <!-- ================= UPLOAD & PASTE TEXT MODAL (APPLE SPRING SHEET) ================= -->
   <div id="upload-modal"
-    class="fixed inset-0 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl border border-zinc-200/90 max-w-lg w-full p-6 text-zinc-900 shadow-2xl space-y-5">
+    onclick="if(event.target===this) hideUploadModal()"
+    class="apple-modal fixed inset-0 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="apple-sheet bg-white rounded-2xl border border-zinc-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
 
-      <div class="flex items-center justify-between border-b border-zinc-200/80 pb-3.5">
+      <div class="flex items-center justify-between border-b border-zinc-200 pb-3">
         <div class="flex items-center gap-3">
-          <div
-            class="h-9 w-9 rounded-lg bg-white p-0.5 shadow-2xs border border-zinc-200/90 flex items-center justify-center shrink-0 overflow-hidden">
-            <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo"
-              class="h-full w-full object-contain rounded-md select-none" />
+          <div class="h-9 w-9 rounded-lg bg-white p-0.5 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden">
+            <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo" class="h-full w-full object-contain rounded-md select-none" />
           </div>
           <div>
-            <h3 class="text-sm font-bold text-zinc-900 tracking-tight">
-              Thẩm định Toàn văn Tài liệu Học thuật
-            </h3>
-            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT • Hệ thống Giám định Liêm chính Học thuật</p>
+            <h3 class="text-sm font-bold tracking-tight">Phân tích Tài liệu Học thuật</h3>
+            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.0 • Miễn phí 100% toàn bộ tính năng</p>
           </div>
         </div>
-        <button onclick="hideUploadModal()"
-          class="w-7 h-7 rounded-lg hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 flex items-center justify-center text-lg font-medium transition">&times;</button>
+        <button type="button" onclick="hideUploadModal()"
+          class="apple-btn w-7 h-7 rounded-lg hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 flex items-center justify-center text-lg cursor-pointer">&times;</button>
       </div>
 
-      <div id="modal-dropzone" onclick="document.getElementById('modal-file-input').click()"
-        ondragover="handleModalDrag(event, true)" ondragleave="handleModalDrag(event, false)"
-        ondrop="handleModalDrop(event)"
-        class="border border-dashed border-zinc-300 hover:border-zinc-800 rounded-xl p-8 text-center cursor-pointer bg-zinc-50/70 hover:bg-zinc-100/60 transition space-y-2.5 group">
-        <input type="file" id="modal-file-input" class="hidden" accept=".docx,.pdf,.txt,.doc"
-          onchange="onModalFileSelect(event)">
-        <div class="w-11 h-11 rounded-xl bg-white border border-zinc-200/90 shadow-2xs mx-auto flex items-center justify-center text-zinc-600 group-hover:text-zinc-900 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        </div>
-        <p class="font-semibold text-sm text-zinc-900" id="modal-file-name-display">Kéo thả tệp Word (.docx) hoặc PDF
-          vào đây</p>
-        <p class="text-xs text-zinc-500 max-w-sm mx-auto leading-relaxed">Hỗ trợ tệp dung lượng lên tới 50MB. Tự động nhận diện sơ đồ, bảng biểu và bóc tách 100% câu từ đầu đến cuối.</p>
-      </div>
-
-      <!-- Nút hành động trước khi tải -->
-      <div id="modal-action-buttons" class="flex justify-end gap-2 pt-1">
-        <button onclick="hideUploadModal()"
-          class="px-4 py-2 rounded-lg border border-zinc-200/90 hover:bg-zinc-100 text-xs text-zinc-700 font-semibold transition cursor-pointer">Hủy</button>
-        <button id="modal-submit-btn" onclick="runModalAnalysis()"
-          class="px-5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition flex items-center gap-2 shadow-2xs cursor-pointer">
-          <span id="modal-submit-icon" class="inline-flex items-center">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          </span>
-          <span id="modal-submit-label">Bắt đầu Thẩm định</span>
+      <!-- Mode Switcher: File vs Paste Text -->
+      <div class="segmented-track w-full text-xs font-semibold">
+        <div id="upload-tab-thumb" class="segmented-thumb" style="width: 50%; transform: translateX(0px);"></div>
+        <button id="upload-mode-file-btn" type="button" onclick="switchUploadInputMode('file')"
+          class="segmented-btn flex-1 py-1.5 rounded-[7px] text-center text-zinc-900 cursor-pointer">
+          Tải tệp (.docx, .pdf, .txt)
+        </button>
+        <button id="upload-mode-paste-btn" type="button" onclick="switchUploadInputMode('paste')"
+          class="segmented-btn flex-1 py-1.5 rounded-[7px] text-center text-zinc-500 cursor-pointer">
+          Dán văn bản trực tiếp
         </button>
       </div>
 
-      <!-- Thanh chạy tiến trình Phân tích Học thuật -->
-      <div id="modal-progress-wrapper" class="hidden w-full pt-3 pb-1 space-y-2">
-        <div class="flex items-center justify-between text-xs px-0.5">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="relative flex h-2 w-2 shrink-0">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-            </span>
-            <span id="modal-progress-stage-text"
-              class="font-medium text-zinc-700 truncate tracking-tight text-[11.5px]">Đang bóc tách tệp &amp; tiền xử lý
-              công thức...</span>
+      <!-- Panel A: File Dropzone -->
+      <div id="upload-panel-file">
+        <div id="modal-dropzone" onclick="document.getElementById('modal-file-input').click()"
+          ondragover="handleModalDrag(event, true)" ondragleave="handleModalDrag(event, false)"
+          ondrop="handleModalDrop(event)"
+          class="border border-dashed border-zinc-300 hover:border-zinc-700 rounded-xl p-7 text-center cursor-pointer apple-surface-sub transition space-y-2 group">
+          <input type="file" id="modal-file-input" class="hidden" accept=".docx,.pdf,.txt,.md" onchange="onModalFileSelect(event)">
+          <div class="w-10 h-10 rounded-xl bg-white border border-zinc-200 mx-auto flex items-center justify-center text-zinc-600 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </div>
-          <span id="modal-progress-percent"
-            class="font-mono-num font-bold text-xs text-zinc-900 shrink-0">0%</span>
+          <p class="font-semibold text-sm" id="modal-file-name-display">Kéo thả tệp .docx, .pdf hoặc .txt vào đây</p>
+          <p class="text-[11px] text-zinc-500">Tối đa 20MB. Hỗ trợ PDF 2 cột chuẩn IEEE và công thức Word OMML.</p>
         </div>
+      </div>
 
-        <!-- Khung chứa thanh tiến trình -->
-        <div class="ocean-wave-progress-container relative w-full h-5 rounded-full overflow-hidden p-0.5">
-          <div id="modal-progress-bar" class="ocean-wave-bar h-full rounded-full transition-all duration-300 ease-out"
-            style="width: 5%;">
-            <div class="ocean-wave-layer ocean-wave-layer-1"></div>
-            <div class="ocean-wave-layer ocean-wave-layer-2"></div>
-            <div class="ocean-wave-shimmer"></div>
-          </div>
+      <!-- Panel B: Paste Text Directly -->
+      <div id="upload-panel-paste" class="hidden space-y-1.5">
+        <textarea id="paste-text-input" rows="7" maxlength="250000"
+          placeholder="Dán đoạn văn, bài báo hoặc luận văn vào đây (tối thiểu 20 ký tự)..."
+          oninput="updatePasteCharCount()"
+          class="w-full rounded-xl border border-zinc-300 apple-surface-sub p-3 text-xs font-times leading-relaxed focus:outline-none focus:border-zinc-700 resize-y"></textarea>
+        <div class="flex items-center justify-between text-[10.5px] text-zinc-500">
+          <span>Kiểm tra nhanh qua API /api/v1/scan/direct</span>
+          <span id="paste-char-count" class="font-mono-num">0 ký tự</span>
         </div>
+      </div>
 
-        <div class="flex items-center justify-between text-[10.5px] text-zinc-400 px-1 pt-0.5">
-          <span>Chu trình phân tích AI &amp; MinHash LSH đa tầng</span>
-          <span class="font-mono-num">100% Khớp Toán Học</span>
+      <div id="modal-action-buttons" class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="hideUploadModal()"
+          class="apple-btn px-4 py-2 rounded-lg border border-zinc-200 text-xs font-semibold cursor-pointer">Hủy</button>
+        <button id="modal-submit-btn" type="button" onclick="runModalAnalysis()"
+          class="apple-btn px-5 py-2 rounded-lg bg-zinc-900 text-white text-xs font-semibold flex items-center gap-2 shadow-xs cursor-pointer">
+          <span id="modal-submit-label">Bắt đầu Phân tích</span>
+        </button>
+      </div>
+
+      <!-- Inline Progress Bar Inside Modal (synced with Dynamic Island SSE) -->
+      <div id="modal-progress-wrapper" class="hidden w-full pt-2 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="modal-progress-stage-text" class="font-medium text-zinc-700 truncate text-[11.5px]">Đang phân tích...</span>
+          <span id="modal-progress-percent" class="font-mono-num font-bold text-xs">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full apple-surface-sub border overflow-hidden">
+          <div id="modal-progress-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 6%;"></div>
         </div>
       </div>
 
     </div>
   </div>
 
-  <!-- ================= MODAL XEM TRƯỚC BÁO CÁO NGUỒN PDF (PDF PREVIEW MODAL) ================= -->
+  <!-- ================= VECTOR PDF PREVIEW MODAL ================= -->
   <div id="pdf-preview-modal"
-    class="fixed inset-0 z-50 bg-zinc-950/65 backdrop-blur-xs hidden flex items-center justify-center p-2 sm:p-5">
-    <div
-      class="bg-white border border-zinc-200/90 rounded-2xl w-full max-w-4xl h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <!-- Modal Header -->
-      <div class="px-5 py-3 border-b border-zinc-200/90 flex items-center justify-between bg-white">
+    onclick="if(event.target===this) closePdfPreviewModal()"
+    class="apple-modal fixed inset-0 z-50 bg-zinc-950/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
+    <div class="apple-sheet bg-white border border-zinc-200 rounded-2xl w-full max-w-4xl h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-zinc-200 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div
-            class="h-8 w-8 rounded-lg bg-white p-0.5 shadow-2xs border border-zinc-200/90 flex items-center justify-center shrink-0 overflow-hidden">
-            <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo"
-              class="h-full w-full object-contain rounded-md select-none" />
+          <div class="h-8 w-8 rounded-lg bg-white p-0.5 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden">
+            <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo" class="h-full w-full object-contain rounded-md select-none" />
           </div>
           <div>
-            <h3 id="preview-modal-title" class="text-sm font-bold text-zinc-900">Xem trước Báo cáo Giám định
-              Nguồn</h3>
-            <p id="preview-modal-subtitle" class="text-[11px] text-zinc-500">Quy chuẩn thể thức hành chính &amp;
-              font 100% Times New Roman</p>
+            <h3 id="preview-modal-title" class="text-sm font-bold">Xem trước Báo cáo Vector PDF</h3>
+            <p id="preview-modal-subtitle" class="text-[11px] text-zinc-500">Biên soạn Vector PDF bằng Typst • Cho phép chọn và sao chép chữ</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button id="preview-modal-download-btn"
-            class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition">
-            <svg class="w-3.5 h-3.5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Tải file PDF này</span>
+          <button id="preview-modal-download-btn" type="button"
+            class="apple-btn px-3.5 py-1.5 bg-zinc-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+            <span>Tải file PDF</span>
           </button>
-          <button onclick="closePdfPreviewModal()"
-            class="px-3 py-1.5 bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200/90 rounded-lg text-xs font-semibold transition">
+          <button type="button" onclick="closePdfPreviewModal()"
+            class="apple-btn px-3 py-1.5 border border-zinc-200 rounded-lg text-xs font-semibold cursor-pointer">
             Đóng
           </button>
         </div>
       </div>
-      <!-- Modal Body (Preview Pages) -->
-      <div id="preview-modal-body"
-        class="flex-1 overflow-y-auto p-4 sm:p-6 bg-zinc-900 flex flex-col items-center gap-6">
-        <!-- Rendered A4 preview pages will be inserted here -->
+      <div id="preview-modal-body" class="flex-1 bg-zinc-900 relative overflow-hidden">
+        <iframe id="pdf-preview-frame" title="Xem trước PDF" class="w-full h-full border-0"></iframe>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL THANH TOÁN & NÂNG CẤP GÓI DỊCH VỤ (STRIPE / APPLE HIG CHECKOUT) -->
-  <!-- ========================================================================= -->
-  <div id="synapes-payment-modal"
-    class="fixed inset-0 z-[60] bg-zinc-950/65 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-5 select-none">
-    <div class="bg-white border border-zinc-200/90 rounded-2xl w-full max-w-4xl max-h-[95vh] flex flex-col shadow-2xl overflow-hidden animate-fade-in">
-      
-      <!-- Modal Header -->
-      <div class="px-6 py-4 border-b border-zinc-200/80 flex items-center justify-between bg-white">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shadow-2xs shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+  <!-- ================= MODAL ỦNG HỘ NHÀ PHÁT TRIỂN (TIMO QR CODE & LỜI CẢM ƠN) ================= -->
+  <div id="synapes-donate-modal"
+    onclick="if(event.target===this) closeDonateModal()"
+    class="apple-modal fixed inset-0 z-[75] bg-zinc-950/55 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+    <div class="apple-sheet bg-white border border-zinc-200 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-zinc-900 tracking-tight uppercase">
-              NÂNG CẤP DỊCH VỤ &amp; MỞ KHÓA TÍNH NĂNG
-            </h3>
-            <p class="text-[11px] text-zinc-500">Hệ thống Giám định Tính toàn vẹn Học thuật SYNAPES AUDIT</p>
+            <h3 class="text-sm font-bold tracking-tight">Ủng hộ nhà phát triển</h3>
+            <p class="text-[11px] text-zinc-500">Ngân hàng số Timo • NGUYEN HOANG THIEN</p>
           </div>
         </div>
-        <button onclick="closePaymentModal()" class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-500 hover:text-zinc-900 transition flex items-center justify-center text-sm font-semibold">
-          ✕
+        <button type="button" onclick="closeDonateModal()"
+          class="apple-btn w-7 h-7 rounded-lg apple-surface-sub text-zinc-500 hover:text-zinc-900 flex items-center justify-center text-sm font-semibold cursor-pointer">
+          &times;
         </button>
       </div>
 
-      <!-- Modal Body -->
-      <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
-        <!-- Thông báo điều kiện kích hoạt -->
-        <div class="p-3.5 bg-zinc-50 border border-zinc-200/90 rounded-xl flex items-start gap-2.5 text-xs text-zinc-700 leading-relaxed">
-          <svg class="w-4 h-4 text-zinc-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          <div>
-            <span class="font-semibold text-zinc-900">Quy chuẩn hạn mức dịch vụ:</span>
-            Mỗi địa chỉ IP được sử dụng <strong class="text-zinc-900 font-semibold underline underline-offset-2">miễn phí 2 lần duy nhất</strong>.
-            Thông báo này kích hoạt khi bạn hết hạn dùng miễn phí hoặc bấm vào các tính năng nâng cao (bảng phân tích chuyên sâu, trích xuất nguồn, tải báo cáo PDF).
-          </div>
+      <div class="p-5 sm:p-6 space-y-4 text-center">
+        <div class="inline-block p-2.5 bg-white rounded-xl border border-zinc-200 shadow-xs">
+          <img src="/static/img/qr_donate_timo.jpg?v=5.0"
+            alt="QR Code Timo Nguyễn Hoàng Thiện"
+            class="w-60 sm:w-64 h-auto rounded-lg object-contain mx-auto" />
         </div>
 
-        <!-- 3 Lựa chọn Gói Dịch Vụ -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          
-          <!-- LỰA CHỌN 1: GÓI TIÊU CHUẨN (3.000 VND) -->
-          <div id="pkg-card-1" onclick="selectPaymentPackage(1)"
-            class="p-4 rounded-xl border-2 border-zinc-200 hover:border-zinc-400 bg-white transition-all cursor-pointer relative flex flex-col justify-between shadow-2xs space-y-3">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200">
-                  Lựa chọn 1
-                </span>
-                <span class="text-[11px] font-medium text-zinc-500">1 lượt xem chỉ số</span>
-              </div>
-              <div class="space-y-0.5">
-                <h4 class="text-sm font-bold text-zinc-900">Gói Tiêu Chuẩn (Biết Chỉ Số)</h4>
-                <div class="text-xl font-extrabold text-zinc-900 font-mono-num">
-                  3.000 <span class="text-xs font-normal text-zinc-500">VND</span>
-                </div>
-              </div>
-              <ul class="text-[11.5px] text-zinc-600 space-y-1.5 pt-2 border-t border-zinc-100">
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span><strong class="text-zinc-900">Biết toàn bộ các chỉ số định lượng</strong> (% AI, % Đạo văn, Net Sim, Raw Sim, Liêm chính)</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span>Xem biểu đồ radar 5 trục &amp; thống kê tổng quan lỗi chính tả</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span>Đọc và phân tích thông tin mức độ an toàn học thuật</span>
-                </li>
-              </ul>
-            </div>
-            <button type="button" onclick="selectPaymentPackage(1)" class="w-full py-2 px-3 rounded-lg bg-zinc-100 text-zinc-900 hover:bg-zinc-900 hover:text-white font-semibold text-xs transition border border-zinc-200/90">
-              Thanh toán ngay (3.000đ)
-            </button>
-          </div>
-
-          <!-- LỰA CHỌN 2: GÓI CHUYÊN GIA CAO CẤP (10.000 VND - GIẢM TỪ 20.000 VND - 2 LƯỢT CHECK) -->
-          <div id="pkg-card-2" onclick="selectPaymentPackage(2)"
-            class="p-4 rounded-xl border-2 border-zinc-900 bg-zinc-50/40 hover:bg-white transition-all cursor-pointer relative flex flex-col justify-between shadow-sm space-y-3">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-zinc-900 text-white">
-                  Lựa chọn 2 • Khuyên dùng
-                </span>
-                <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/90">
-                  2 lượt cao cấp
-                </span>
-              </div>
-              <div class="space-y-1">
-                <h4 class="text-sm font-bold text-zinc-900">Gói Chuyên Gia Cao Cấp</h4>
-                <div class="flex items-baseline gap-2">
-                  <div class="text-2xl font-extrabold text-zinc-900 font-mono-num">
-                    10.000 <span class="text-xs font-normal text-zinc-500">VND</span>
-                  </div>
-                  <div class="text-xs text-zinc-400 line-through font-mono-num">
-                    20.000 VND
-                  </div>
-                  <span class="text-[10px] font-bold bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded-md border border-rose-200/80">
-                    -50%
-                  </span>
-                </div>
-                <div class="text-[10.5px] text-amber-800 font-medium flex items-center gap-1.5 bg-amber-50/80 px-2 py-1 rounded-md border border-amber-200/80">
-                  <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  <span>Ưu đãi chỉ diễn ra đến 31/12/2026</span>
-                </div>
-              </div>
-              <ul class="text-[11.5px] text-zinc-700 space-y-1.5 pt-2 border-t border-zinc-200/80">
-                <li class="flex items-start gap-1.5">
-                  <span class="text-zinc-900 font-bold">✓</span>
-                  <span><strong class="text-zinc-900">Cung cấp 2 lượt truy cập cao cấp</strong> (thay vì 1 lượt)</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-zinc-900 font-bold">✓</span>
-                  <span>Truy cập tối đa 100% mọi tính năng của công cụ</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-zinc-900 font-bold">✓</span>
-                  <span>Kiểm tra chi tiết 100% từng câu (Highlight AI, Đạo văn, Gạch chân lỗi chính tả)</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-zinc-900 font-bold">✓</span>
-                  <span><strong class="text-zinc-900">Xem trước &amp; Tải về toàn bộ các báo cáo</strong> (PDF Times New Roman, Báo cáo nguồn 3 dạng, Báo cáo chính tả)</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-zinc-900 font-bold">✓</span>
-                  <span>Xem xét các báo cáo chuyên gia, chỉ số logic và dẫn nguồn chính xác</span>
-                </li>
-              </ul>
-            </div>
-            <button type="button" onclick="selectPaymentPackage(2)" class="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs transition shadow-2xs">
-              Thanh toán ngay (10.000đ - 2 lượt)
-            </button>
-          </div>
-
-          <!-- LỰA CHỌN 3: GÓI NGHIÊN CỨU TOÀN DIỆN (50.000 VND - GIẢM TỪ 200.000 VND - 20 LƯỢT TRONG 30 NGÀY) -->
-          <div id="pkg-card-3" onclick="selectPaymentPackage(3)"
-            class="p-4 rounded-xl border-2 border-zinc-200 hover:border-zinc-400 bg-white transition-all cursor-pointer relative flex flex-col justify-between shadow-2xs space-y-3">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-700 text-white">
-                  Lựa chọn 3 • X10 Hạn mức
-                </span>
-                <span class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/90">
-                  20 lượt / 30 ngày
-                </span>
-              </div>
-              <div class="space-y-1">
-                <h4 class="text-sm font-bold text-zinc-900">Gói Chuyên Gia 30 Ngày (20 Lượt)</h4>
-                <div class="flex items-baseline gap-2">
-                  <div class="text-2xl font-extrabold text-zinc-900 font-mono-num">
-                    50.000 <span class="text-xs font-normal text-zinc-500">VND</span>
-                  </div>
-                  <div class="text-xs text-zinc-400 line-through font-mono-num">
-                    200.000 VND
-                  </div>
-                  <span class="text-[10px] font-bold bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded-md border border-rose-200/80">
-                    -75%
-                  </span>
-                </div>
-                <div class="text-[10.5px] text-amber-800 font-medium flex items-center gap-1.5 bg-amber-50/80 px-2 py-1 rounded-md border border-amber-200/80">
-                  <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  <span>Ưu đãi chỉ diễn ra đến 31/12/2026</span>
-                </div>
-              </div>
-              <ul class="text-[11.5px] text-zinc-700 space-y-1.5 pt-2 border-t border-zinc-200/80">
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span><strong class="text-zinc-900">Nâng hạn mức lên 20 lần check cao cấp</strong> (gấp 10 lần so với Gói 2) trong vòng <strong>30 ngày</strong></span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span>Truy cập tối đa 100% mọi tính năng của công cụ</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span>Kiểm tra chi tiết 100% từng câu (Highlight AI, Đạo văn, Gạch chân lỗi chính tả)</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span><strong class="text-zinc-900">Xem trước &amp; Tải về toàn bộ các báo cáo</strong> (PDF Times New Roman, Báo cáo nguồn 3 dạng, Báo cáo chính tả)</span>
-                </li>
-                <li class="flex items-start gap-1.5">
-                  <span class="text-emerald-600 font-bold">✓</span>
-                  <span>Xem xét các báo cáo chuyên gia, chỉ số logic và dẫn nguồn chính xác</span>
-                </li>
-              </ul>
-            </div>
-            <button type="button" onclick="selectPaymentPackage(3)" class="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs transition shadow-2xs">
-              Thanh toán ngay (50.000đ - 20 lượt)
-            </button>
-          </div>
-
-        </div>
-
-        <!-- KHU VỰC QUÉT MÃ QR THANH TOÁN (HIỂN THỊ KHI ĐÃ BẤM CHỌN GÓI) -->
-        <div id="payment-checkout-section" class="p-4 rounded-xl bg-zinc-50 border border-zinc-200/90 space-y-4">
-          <div class="text-center space-y-0.5">
-            <span class="text-[10.5px] font-bold uppercase tracking-wider text-zinc-400">QUÉT MÃ VIETQR QUA APP NGÂN HÀNG</span>
-            <h4 id="checkout-pkg-title" class="text-sm font-bold text-zinc-900">Gói đã chọn: Gói Tiêu Chuẩn (3.000đ)</h4>
-          </div>
-
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <!-- Ảnh QR tương ứng gói (Preloaded containers - 0ms switch) -->
-            <div class="p-2.5 bg-white rounded-xl border border-zinc-200/90 shadow-2xs shrink-0 flex flex-col items-center">
-              <div id="qr-container-1" class="flex flex-col items-center">
-                <img id="checkout-qr-img-1" src="/static/img/qr_3k.jpg?v=3.5.2" alt="Mã QR Thanh Toán 3.000đ" class="w-44 h-auto rounded-lg object-contain" />
-                <span class="text-[10px] text-zinc-600 mt-1.5 font-semibold font-mono-num">VietQR 3.000đ • Napas 24/7</span>
-              </div>
-              <div id="qr-container-2" class="flex flex-col items-center hidden">
-                <img id="checkout-qr-img-2" src="/static/img/qr_10k.jpg?v=3.5.2" alt="Mã QR Thanh Toán 10.000đ" class="w-44 h-auto rounded-lg object-contain" />
-                <span class="text-[10px] text-zinc-900 mt-1.5 font-semibold font-mono-num">VietQR 10.000đ (2 Lượt) • Napas 24/7</span>
-              </div>
-              <div id="qr-container-3" class="flex flex-col items-center hidden">
-                <img id="checkout-qr-img-3" src="/static/img/qr_50k.jpg?v=4.6.0" alt="Mã QR Thanh Toán 50.000đ" class="w-44 h-auto rounded-lg object-contain" />
-                <span class="text-[10px] text-emerald-700 mt-1.5 font-semibold font-mono-num">VietQR 50.000đ (20 Lượt / 30 Ngày) • Napas 24/7</span>
-              </div>
-              <!-- Fallback element for script backward-compatibility -->
-              <img id="checkout-qr-img" src="/static/img/qr_3k.jpg?v=3.5.2" alt="Mã QR Thanh Toán" class="hidden" />
-            </div>
-
-            <!-- Thông tin chuyển khoản chi tiết -->
-            <div class="space-y-2 text-xs text-zinc-700 w-full max-w-xs font-mono-num">
-              <div class="px-3 py-2 bg-white rounded-lg border border-zinc-200/90 flex justify-between items-center">
-                <span class="text-zinc-500 font-sans">Ngân hàng:</span>
-                <span class="font-bold text-zinc-900">Timo (BVBank)</span>
-              </div>
-              <div class="px-3 py-2 bg-white rounded-lg border border-zinc-200/90 flex justify-between items-center">
-                <span class="text-zinc-500 font-sans">Số tài khoản:</span>
-                <span class="font-bold text-zinc-900 text-sm">0983396354</span>
-              </div>
-              <div class="px-3 py-2 bg-white rounded-lg border border-zinc-200/90 flex justify-between items-center">
-                <span class="text-zinc-500 font-sans">Chủ tài khoản:</span>
-                <span class="font-bold text-zinc-900">NGUYEN HOANG THIEN</span>
-              </div>
-              <div class="px-3 py-2 bg-white rounded-lg border border-zinc-200/90 flex justify-between items-center">
-                <span class="text-zinc-500 font-sans">Số tiền:</span>
-                <span id="checkout-amount-display" class="font-bold text-rose-600 text-sm">3.000 VND</span>
-              </div>
-              <div class="p-2.5 bg-amber-50/70 rounded-lg border border-amber-200/90 space-y-1">
-                <div class="text-[11px] font-sans font-semibold text-amber-900 flex items-center justify-between">
-                  <span>Nội dung chuyển khoản (bắt buộc):</span>
-                  <button onclick="copyTransferDesc()" class="text-[10px] text-zinc-900 font-bold hover:underline">Copy</button>
-                </div>
-                <div id="checkout-transfer-desc" class="font-bold text-zinc-900 text-sm tracking-wider select-all">
-                  BUY CHECK SYNAPESEDU 1
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- NÚT XÁC NHẬN "BẠN ĐÃ THANH TOÁN ? HÃY BẤM ĐỂ TIẾP TỤC..." -->
-          <div class="pt-2 space-y-1.5">
-            <button id="btn-user-paid-confirm" onclick="startPaymentVerificationProcess()"
-              class="w-full py-3 px-6 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm tracking-tight shadow-sm transition-all flex items-center justify-center gap-2 transform active:scale-[0.99]">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.25" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>Bạn đã thanh toán ? Hãy bấm để tiếp tục...</span>
-            </button>
-            <p class="text-[11px] text-center text-amber-700 font-semibold mt-1.5 font-sans">
-              Hãy đảm bảo bạn đã thanh toán chính xác trước khi xác nhận nhé !
-            </p>
-            <p class="text-[10px] text-center text-zinc-500 font-sans">
-              Hệ thống sẽ đối soát thông báo thanh toán từ Timo trong khung thời gian xác nhận để kích hoạt gói ngay lập tức.
-            </p>
-          </div>
-        </div>
-
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ========================================================================= -->
-  <!-- OVERLAY KIỂM TRA THANH TOÁN (15s COUNTDOWN + PIXEL STICKER ĐỘNG) -->
-  <!-- ========================================================================= -->
-  <div id="synapes-verifying-modal"
-    class="fixed inset-0 z-[70] bg-zinc-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 select-none">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 max-w-md w-full text-center space-y-5 shadow-2xl text-white animate-fade-in relative overflow-hidden">
-      
-      <!-- STICKER ĐỘNG PIXEL DẠNG RETRO 8-BIT ROBOT/BOT -->
-      <div class="w-24 h-24 mx-auto relative flex items-center justify-center">
-        <svg class="w-20 h-20 animate-bounce" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="image-rendering: pixelated;">
-          <!-- Pixel Mascot Body -->
-          <rect x="6" y="8" width="20" height="16" fill="#3B82F6"/>
-          <rect x="8" y="6" width="16" height="2" fill="#3B82F6"/>
-          <rect x="8" y="24" width="16" height="2" fill="#3B82F6"/>
-          <!-- Screen Face -->
-          <rect x="8" y="10" width="16" height="12" fill="#0F172A"/>
-          <!-- Eyes Pixel -->
-          <rect x="11" y="13" width="3" height="3" fill="#10B981" class="animate-pulse"/>
-          <rect x="18" y="13" width="3" height="3" fill="#10B981" class="animate-pulse"/>
-          <!-- Mouth / Scanner Line -->
-          <rect x="12" y="18" width="8" height="2" fill="#38BDF8"/>
-          <!-- Antenna -->
-          <rect x="15" y="2" width="2" height="4" fill="#93C5FD"/>
-          <rect x="14" y="1" width="4" height="2" fill="#F59E0B"/>
-          <!-- Ears / Bolts -->
-          <rect x="4" y="13" width="2" height="6" fill="#93C5FD"/>
-          <rect x="26" y="13" width="2" height="6" fill="#93C5FD"/>
-          <!-- Feet -->
-          <rect x="10" y="26" width="4" height="3" fill="#64748B"/>
-          <rect x="18" y="26" width="4" height="3" fill="#64748B"/>
-        </svg>
-      </div>
-
-      <div class="space-y-1.5">
-        <h3 class="text-base font-bold text-white tracking-tight">
-          Hệ thống đang kiểm tra thanh toán. Bạn chờ chút nhé !
-        </h3>
-        <p class="text-xs text-zinc-400 leading-relaxed font-sans">
-          Đang kết nối cổng đối soát ngân hàng và kiểm tra hóa đơn thanh toán...
-        </p>
-      </div>
-
-      <!-- Animated Progress Bar -->
-      <div class="space-y-2 pt-2">
-        <div class="h-2 w-full bg-zinc-800 rounded-full overflow-hidden p-0.5 border border-zinc-700">
-          <div id="verify-countdown-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 10%;"></div>
-        </div>
-        <div class="flex justify-between text-[11px] text-zinc-400 font-mono-num">
-          <span id="verify-countdown-step">Hệ thống đang kiểm tra hóa đơn thanh toán...</span>
-          <span id="verify-countdown-time" class="font-bold text-emerald-400">15s</span>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ========================================================================= -->
-  <!-- MODAL CHÚC MỪNG THANH TOÁN THÀNH CÔNG (PIXEL STICKER GẬT ĐẦU CẢM ƠN) -->
-  <!-- ========================================================================= -->
-  <div id="synapes-success-modal"
-    class="fixed inset-0 z-[80] bg-zinc-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 select-none">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 max-w-md w-full text-center space-y-5 shadow-2xl text-white animate-fade-in relative">
-      
-      <!-- STICKER ĐỘNG PIXEL NGƯỜI GẬT ĐẦU CẢM ƠN (8-BIT NODDING CHARACTER) -->
-      <div class="w-24 h-24 mx-auto relative flex items-center justify-center">
-        <svg class="w-20 h-20 animate-bounce" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="image-rendering: pixelated;">
-          <!-- Hair -->
-          <rect x="10" y="4" width="12" height="4" fill="#475569"/>
-          <rect x="8" y="6" width="16" height="4" fill="#334155"/>
-          <!-- Face -->
-          <rect x="10" y="10" width="12" height="10" fill="#FCD34D"/>
-          <!-- Smiling Eyes -->
-          <rect x="12" y="13" width="2" height="1" fill="#1E293B"/>
-          <rect x="18" y="13" width="2" height="1" fill="#1E293B"/>
-          <!-- Blush -->
-          <rect x="10" y="15" width="2" height="2" fill="#F87171"/>
-          <rect x="20" y="15" width="2" height="2" fill="#F87171"/>
-          <!-- Smile -->
-          <rect x="14" y="16" width="4" height="1" fill="#1E293B"/>
-          <rect x="15" y="17" width="2" height="1" fill="#1E293B"/>
-          <!-- Body / Clothes -->
-          <rect x="9" y="20" width="14" height="8" fill="#10B981"/>
-          <!-- Hands Clapping in Thank You -->
-          <rect x="14" y="21" width="4" height="4" fill="#FCD34D"/>
-          <!-- Floating Thank You Heart -->
-          <rect x="24" y="6" width="2" height="2" fill="#F43F5E"/>
-          <rect x="23" y="7" width="4" height="2" fill="#F43F5E"/>
-          <rect x="24" y="9" width="2" height="1" fill="#F43F5E"/>
-        </svg>
-      </div>
-
-      <div class="space-y-2">
-        <h3 class="text-lg font-bold text-emerald-400 tracking-tight">
-          Bạn đã thanh toán thành công ! Xin chúc mừng...
-        </h3>
-        <p class="text-xs text-zinc-300 leading-relaxed font-sans">
-          Giờ đây bạn có thể truy cập các tính năng giới hạn của chúng tôi !
-        </p>
-        <div class="p-2.5 bg-emerald-950/60 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-mono-num" id="success-granted-details">
-          Đã kích hoạt: Gói 1 lượt kiểm tra cao cấp
-        </div>
-      </div>
-
-      <button onclick="closeSuccessModal()"
-        class="w-full py-3 px-5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 font-bold text-sm tracking-tight shadow-sm transition">
-        Bắt đầu trải nghiệm ngay
-      </button>
-
-    </div>
-  </div>
-
-  <!-- ================= BẢN IN PDF CHÍNH (TIMES NEW ROMAN, CHỐNG TRÀN & KHÔNG CẮT ĐÔI CHỮ) ================= -->
-  <div id="printable-report-container" class="hidden font-times"
-    style="position: fixed; left: 0; top: 0; width: 710px; max-width: 710px; box-sizing: border-box; background: #FFFFFF; color: #000000; line-height: 1.35; z-index: -99999; pointer-events: none; margin: 0;">
-
-    <!-- TRANG 1: QUỐC HIỆU, TIÊU ĐỀ, HỒ SƠ & BẢNG ĐỊNH LƯỢNG TOÀN VĂN -->
-    <div class="pdf-section-page"
-      style="width: 710px; max-width: 710px; box-sizing: border-box; padding: 12px 14px; background: #FFFFFF;">
-
-      <!-- Quốc hiệu & Tiêu ngữ chuẩn Nghị định 30/2020/NĐ-CP (Đã bỏ gạch chân đè chữ) -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px; border: none;">
-        <tr>
-          <td style="width: 44%; text-align: left; vertical-align: top; border: none; padding: 0;">
-            <div style="display: flex; align-items: flex-start; gap: 8px;">
-              <img src="/static/img/synapes-logo.jpg"
-                style="height: 36px; width: 36px; object-fit: contain; border-radius: 4px; border: 1px solid #cbd5e1; padding: 1px; flex-shrink: 0;"
-                alt="SYNAPES Logo" />
-              <div>
-                <div style="font-size: 8pt; font-weight: bold; text-transform: uppercase; line-height: 1.25;">HỘI ĐỒNG
-                  THẨM ĐỊNH HỌC THUẬT & SỞ HỮU TRÍ TUỆ</div>
-                <div
-                  style="font-size: 7.5pt; font-weight: bold; text-transform: uppercase; margin-top: 1px; line-height: 1.25; color: #1e3a8a;">
-                  TRUNG TÂM GIÁM ĐỊNH PHÁP Y SYNAPES AUDIT</div>
-                <div style="font-size: 7.5pt; margin-top: 1px;">Số: <span
-                    id="pdf-report-code">SYN-2026/BB-GĐHT-09</span></div>
-              </div>
-            </div>
-          </td>
-          <td style="width: 56%; text-align: center; vertical-align: top; border: none; padding: 0;">
-            <div
-              style="font-size: 9pt; font-weight: bold; text-transform: uppercase; white-space: nowrap !important; letter-spacing: -0.2px; line-height: 1.25;">
-              CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-            <div style="font-size: 9.5pt; font-weight: bold; margin-top: 2px; white-space: nowrap !important;">Độc lập –
-              Tự do – Hạnh phúc</div>
-            <div style="font-size: 8.5pt; font-style: italic; margin-top: 4px; white-space: nowrap !important;">TP. Hồ
-              Chí Minh, <span id="pdf-date">ngày 31 tháng 10 năm 2026</span></div>
-          </td>
-        </tr>
-      </table>
-
-      <!-- Tên Văn bản Chính thức -->
-      <div style="text-align: center; margin: 10px 0 8px 0;" class="pdf-no-break">
-        <h1
-          style="font-size: 12.5pt; font-weight: bold; text-transform: uppercase; margin: 0; line-height: 1.3; color: #000000;">
-          BIÊN BẢN GIÁM ĐỊNH PHÁP Y HỌC THUẬT
-        </h1>
-        <div style="font-size: 9pt; font-weight: bold; margin-top: 2px; text-transform: uppercase; color: #000000;">
-          VỀ TÍNH TOÀN VẸN NỘI DUNG, ĐỒNG NHẤT HÀNH VĂN VÀ NGUY CƠ CAN THIỆP CỦA TRÍ TUỆ NHÂN TẠO (AI)
-        </div>
-        <p style="font-size: 7.5pt; font-style: italic; color: #333333; margin-top: 2px;">
-          (Căn cứ Thông tư 08/2021/TT-BGDĐT, Tiêu chuẩn Quốc tế COPE & IEEE PSPB Sec 8.2, Phương pháp luận Binoculars
-          ICML '24)
-        </p>
-      </div>
-
-      <!-- I. Căn cứ Pháp lý & Phương pháp luận (Đã cập nhật chuẩn quốc tế) -->
-      <div style="margin-bottom: 6px; font-size: 8.5pt;" class="pdf-no-break">
-        <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 2px; padding-bottom: 1px;">
-          I. CĂN CỨ PHÁP LÝ VÀ PHƯƠNG PHÁP LUẬN GIÁM ĐỊNH
-        </div>
-        <p style="margin: 2px 0; text-align: justify; line-height: 1.3;">
-          - Căn cứ <strong>Thông tư số 08/2021/TT-BGDĐT</strong> của Bộ Giáo dục và Đào tạo về Quy chế Đào tạo và Liêm
-          chính học thuật;<br />
-          - Căn cứ Chuẩn mực Liêm chính Xuất bản Khoa học Quốc tế <strong>COPE (Committee on Publication
-            Ethics)</strong> và Quy chế <strong>IEEE PSPB Operations Manual Section 8.2</strong>;<br />
-          - Căn cứ giải thuật phân tích độ cong phân phối xác suất văn bản <strong>Binoculars Zero-Shot (ICML
-            2024)</strong> và mô hình đánh giá tính biến thiên cú pháp đa tầng (Forensic Stylometry);<br />
-          - Căn cứ hệ thống đối sánh trùng lặp chỉ mục đa tầng <strong>MinHash Locality Sensitive Hashing (LSH)</strong>
-          với tập shingle <span class="katex-inline" data-expr="k = 4">k = 4</span> trên cơ sở dữ liệu học thuật quốc tế
-          (CrossRef 145M+ DOI, arXiv 2.4M+, OpenAlex) và quốc gia (VN-Academic).
-        </p>
-      </div>
-
-      <!-- II. Thông tin Hồ sơ Tài liệu -->
-      <div style="margin-bottom: 6px; font-size: 8.5pt;" class="pdf-no-break">
-        <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 2px; padding-bottom: 1px;">
-          II. THÔNG TIN HỒ SƠ TÀI LIỆU YÊU CẦU GIÁM ĐỊNH
-        </div>
-        <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 8pt; border: none;">
-          <tr>
-            <td style="width: 28%; font-weight: bold; padding: 1px 0; border: none;">1. Tên tài liệu:</td>
-            <td id="pdf-doc-title" style="padding: 1px 0; border: none; word-break: break-all;">--</td>
-          </tr>
-          <tr>
-            <td style="font-weight: bold; padding: 1px 0; border: none;">2. Quy mô văn bản:</td>
-            <td id="pdf-doc-stats" style="padding: 1px 0; border: none;">-- từ • -- câu • -- ký tự</td>
-          </tr>
-          <tr>
-            <td style="font-weight: bold; padding: 1px 0; border: none;">3. Tính đồng nhất hành văn:</td>
-            <td id="pdf-doc-consistency" style="padding: 1px 0; border: none; font-weight: bold;">--</td>
-          </tr>
-          <tr>
-            <td style="font-weight: bold; padding: 1px 0; border: none;">4. Kết luận giám định:</td>
-            <td id="pdf-doc-verdict" style="padding: 1px 0; border: none; font-weight: bold;">--</td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- III. Kết quả Giám định Định lượng Pháp y (2 Trục Độc lập: Trùng lặp & Nguy cơ AI) -->
-      <div style="margin-bottom: 8px;" class="pdf-no-break">
-        <div
-          style="font-weight: bold; text-transform: uppercase; margin-bottom: 3px; padding-bottom: 1px; font-size: 8.5pt; color: #0f172a;">
-          III. KẾT QUẢ ĐỊNH LƯỢNG PHÁP Y HỌC THUẬT (HAI TRỤC ĐÁNH GIÁ ĐỘC LẬP THEO CHUẨN COPE & IEEE)
-        </div>
-
-        <!-- BẢNG 1: ĐỐI SOÁT TRÙNG LẶP & ĐẠO VĂN (SIMILARITY AUDIT) -->
-        <div style="font-weight: bold; font-size: 7.5pt; color: #1e3a8a; margin-top: 2px; margin-bottom: 2px;">
-          1. BÁO CÁO ĐỐI SOÁT TRÙNG LẶP & ĐẠO VĂN (SIMILARITY AUDIT - CHUẨN IEEE & THÔNG TƯ 08/2021/TT-BGDĐT)
-        </div>
-        <table
-          style="width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-size: 7.5pt; border: 1px solid #000; margin-bottom: 3px;">
-          <tr style="background-color: #F8FAFC; font-weight: bold;">
-            <th style="border: 1px solid #000; padding: 3px; width: 22%;">Trùng lặp Hiệu chỉnh (Net Sim)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 18%;">Trùng lặp Thô (Raw Sim)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 27%;">Đơn nguồn cao nhất (Single-Source)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 15%;">Chuỗi trùng (LMS)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 18%;">Đánh giá Liêm chính</th>
-          </tr>
-          <tr>
-            <td id="pdf-net-sim-score"
-              style="border: 1px solid #000; padding: 3px; font-size: 9.5pt; font-weight: bold; color: #1e3a8a;">0%</td>
-            <td id="pdf-raw-sim-score" style="border: 1px solid #000; padding: 3px; font-weight: bold; color: #334155;">
-              0%</td>
-            <td id="pdf-highest-source-score"
-              style="border: 1px solid #000; padding: 3px; font-size: 7.5pt; color: #000000;">Không phát hiện</td>
-            <td id="pdf-lms-score" style="border: 1px solid #000; padding: 3px; font-weight: bold; color: #000000;">0 từ
-            </td>
-            <td id="pdf-plag-verdict"
-              style="border: 1px solid #000; padding: 3px; font-weight: bold; color: #15803d; font-size: 7pt;">ĐẠT CHUẨN
-            </td>
-          </tr>
-        </table>
-        <div style="font-size: 6.8pt; font-style: italic; color: #475569; margin-bottom: 4px;">
-          * Cơ sở dữ liệu đối soát: CrossRef (145M+ DOI), arXiv (2.4M+), Kho Luận văn NCKH Quốc gia (VN-Academic 850k+).
-          Đã loại trừ trích dẫn ngoặc kép hợp lệ và danh mục tham khảo.
-        </div>
-
-        <!-- BẢNG 2: GIÁM ĐỊNH NGUY CƠ AI & NGÔN LUẬN PHÁP Y (AI RISK ASSESSMENT) -->
-        <div style="font-weight: bold; font-size: 7.5pt; color: #991b1b; margin-top: 2px; margin-bottom: 2px;">
-          2. BÁO CÁO GIÁM ĐỊNH NGUY CƠ TRÍ TUỆ NHÂN TẠO (AI FORENSIC RISK ASSESSMENT - ICML 2024)
-        </div>
-        <table
-          style="width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-size: 7.5pt; border: 1px solid #000;">
-          <tr style="background-color: #FEF2F2; font-weight: bold;">
-            <th style="border: 1px solid #000; padding: 3px; width: 22%;">Xác suất do AI (AI Probability)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 22%;">Khoảng tin cậy (95% CI & p-val)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 18%;">Perplexity (PPL)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 18%;">Burstiness (B)</th>
-            <th style="border: 1px solid #000; padding: 3px; width: 20%;">Từ vựng (TTR & Yule's K)</th>
-          </tr>
-          <tr>
-            <td id="pdf-ai-score"
-              style="border: 1px solid #000; padding: 3px; font-size: 9.5pt; font-weight: bold; color: #b91c1c;">0%</td>
-            <td id="pdf-ci-95-score"
-              style="border: 1px solid #000; padding: 3px; font-size: 7pt; font-weight: bold; color: #1e293b;">[0% - 2%]
-              (p&lt;0.01)</td>
-            <td id="pdf-ppl-score" style="border: 1px solid #000; padding: 3px; font-weight: bold; color: #b45309;">--
-            </td>
-            <td id="pdf-burst-score" style="border: 1px solid #000; padding: 3px; font-weight: bold; color: #0284c7;">--
-            </td>
-            <td id="pdf-yule-score"
-              style="border: 1px solid #000; padding: 3px; font-weight: bold; color: #047857; font-size: 7pt;">K=85.0
-              (Phong phú)</td>
-          </tr>
-        </table>
-        <div style="font-size: 6.8pt; font-style: italic; color: #475569; margin-top: 2px;">
-          * Cơ sở lý thuyết: Trùng lặp (Similarity) và Tạo sinh AI (AI-generated) là hai chiều không gian độc lập, không
-          cộng dồn thành 100%. Khoảng tin cậy 95% CI được áp dụng để loại bỏ nguy cơ Dương tính giả (False Positive).
-        </div>
-      </div>
-
-      <!-- BẢNG ĐỐI SÁNH TIÊU CHUẨN ĐỊNH LƯỢNG VÀ HƯỚNG DẪN ĐỌC BIÊN BẢN (CHUẨN HÀNH CHÍNH) -->
-      <div style="margin-bottom: 8px;" class="pdf-no-break">
-        <div
-          style="font-weight: bold; text-transform: uppercase; margin-bottom: 3px; font-size: 8.5pt; color: #1e3a8a;">
-          * BẢNG ĐỐI SÁNH TIÊU CHUẨN ĐỊNH LƯỢNG VÀ HƯỚNG DẪN ĐỌC BIÊN BẢN:
-        </div>
-        <table
-          style="width: 100%; border-collapse: collapse; font-size: 7.5pt; border: 1px solid #000; line-height: 1.25;">
-          <tr style="background-color: #F1F5F9; font-weight: bold; text-align: center;">
-            <th style="border: 1px solid #000; padding: 3px 4px; width: 22%;">Phân cấp Kết quả</th>
-            <th style="border: 1px solid #000; padding: 3px 4px; width: 15%;">Xác suất AI</th>
-            <th style="border: 1px solid #000; padding: 3px 4px; width: 15%;">Chỉ số PPL</th>
-            <th style="border: 1px solid #000; padding: 3px 4px; width: 15%;">Burstiness (B)</th>
-            <th style="border: 1px solid #000; padding: 3px 4px; width: 33%;">Đặc trưng Hành văn & Khuyến nghị</th>
-          </tr>
-          <tr>
-            <td
-              style="border: 1px solid #000; padding: 3px 4px; font-weight: bold; color: #15803d; text-align: center;">
-              An toàn Học thuật<br /><span style="font-size: 7pt; font-weight: normal; color: #475569;">(Thuần con người
-                - Đạt chuẩn)</span>
-            </td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">&lt; 20%</td>
-            <td
-              style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold; color: #15803d;">
-              &ge; 65.0*</td>
-            <td
-              style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold; color: #15803d;">
-              &ge; 0.50</td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: justify;">
-              Văn phong tự nhiên, vốn từ phong phú bất quy tắc, nhịp câu đa dạng. Đạt chuẩn liêm chính khoa học
-              (COPE/IEEE).
-            </td>
-          </tr>
-          <tr>
-            <td
-              style="border: 1px solid #000; padding: 3px 4px; font-weight: bold; color: #b45309; text-align: center;">
-              Văn bản Lai ghép<br /><span style="font-size: 7pt; font-weight: normal; color: #475569;">(Hybrid
-                Document)</span>
-            </td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">20% – 45%</td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">45.0 – 65.0
-            </td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">0.35 – 0.49
-            </td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: justify;">
-              Có sự can thiệp/hỗ trợ từ AI (gợi ý dàn bài, dịch thuật, hiệu đính ngữ pháp). Cần tác giả tự rà soát và
-              biên tập lại.
-            </td>
-          </tr>
-          <tr>
-            <td
-              style="border: 1px solid #000; padding: 3px 4px; font-weight: bold; color: #b91c1c; text-align: center;">
-              Nguy cơ Can thiệp Cao<br /><span
-                style="font-size: 7pt; font-weight: normal; color: #475569;">(AI-Generated)</span>
-            </td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">&gt; 45%</td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">&lt; 45.0</td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold;">&lt; 0.35</td>
-            <td style="border: 1px solid #000; padding: 3px 4px; text-align: justify;">
-              Độ hỗn loạn thấp, nhịp câu đơn điệu máy tính, phân bổ từ vựng theo khuôn mẫu LLM. Cần thẩm tra trực tiếp.
-            </td>
-          </tr>
-        </table>
-        <div style="font-size: 7pt; color: #475569; margin-top: 2px; line-height: 1.3; font-style: italic;">
-          <strong>* Hướng dẫn đọc chỉ số & Chuẩn chuyên ngành:</strong> (1) <strong>PPL (Perplexity - Độ hỗn loạn ngôn
-            ngữ):</strong> Thước đo độ khó đoán và phong phú của vốn từ; giá trị cao khẳng định phong cách con người tự
-          nhiên. <em>*Trong tài liệu Khoa học Máy tính / Toán học, việc lặp thuật ngữ chuẩn hóa (CLRS) và ký hiệu công
-            thức tự nhiên đưa PPL về dải 65.0 – 80.0, hoàn toàn đạt chuẩn xuất bản tác giả con người.</em> (2)
-          <strong>Burstiness (B - Biến thiên nhịp câu):</strong> Thước đo độ biến thiên chiều dài giữa các câu; giá trị
-          cao biểu thị văn phong tự nhiên linh hoạt.
-        </div>
-      </div>
-
-      <!-- IV. Thẩm định Thành phần Phi văn bản: Hình ảnh, Biểu đồ, Bảng số liệu -->
-      <div style="margin-bottom: 6px;" class="pdf-no-break">
-        <div
-          style="font-weight: bold; text-transform: uppercase; margin-bottom: 3px; padding-bottom: 1px; font-size: 9.5pt;">
-          IV. GIÁM ĐỊNH THÀNH PHẦN PHI VĂN BẢN (HÌNH ẢNH, SƠ ĐỒ KHỐI, BẢNG BIỂU)
-        </div>
-        <div id="pdf-media-section">
-          <!-- Bảng tổng kết thẩm định ảnh & bảng biểu gọn gàng súc tích chuẩn hành chính -->
-        </div>
-      </div>
-
-    </div>
-
-    <!-- TRANG 2: ĐỒ HỌA TRỰC QUAN & KẾT LUẬN CỦA HỘI ĐỒNG (Tách trang độc lập A4) -->
-    <div class="pdf-section-page"
-      style="width: 710px; max-width: 710px; box-sizing: border-box; padding: 10px 12px; background: #FFFFFF;">
-
-      <!-- V. BIỂU ĐỒ TỔNG KẾT & BIỂU ĐỒ MIỀN ĐÁNH GIÁ 5 TRỤC TIÊU CHÍ (TÍCH HỢP TRỰC TIẾP) -->
-      <div style="margin-bottom: 10px;" class="pdf-no-break">
-        <div
-          style="font-weight: bold; text-transform: uppercase; margin-bottom: 4px; padding-bottom: 1px; font-size: 9.5pt;">
-          V. BIỂU ĐỒ TỔNG KẾT PHÂN BỐ VÀ BIỂU ĐỒ MIỀN 5 TRỤC PHÁP Y
-        </div>
-
-        <!-- Khung 2 biểu đồ trực quan in trong PDF -->
-        <div style="display: flex; justify-content: space-between; gap: 8px; margin: 4px 0;">
-
-          <div
-            style="width: 49%; border: 1px solid #000; padding: 4px; text-align: center; background: #FFFFFF; box-sizing: border-box;">
-            <div
-              style="font-weight: bold; font-size: 8pt; text-transform: uppercase; margin-bottom: 2px; color: #000000;">
-              HÌNH 1: MẬT ĐỘ AI THEO CÁC MỤC THỰC TẾ
-            </div>
-            <img id="pdf-barchart-img"
-              style="width: 100%; height: 130px; object-fit: contain; display: block; margin: 0 auto;" />
-            <div style="font-size: 7.5pt; font-style: italic; color: #475569; margin-top: 2px;">
-              (Đo lường tỷ lệ câu văn AI theo từng phân đoạn thực tế của tài liệu gốc)
-            </div>
-          </div>
-
-          <div
-            style="width: 49%; border: 1px solid #000; padding: 4px; text-align: center; background: #FFFFFF; box-sizing: border-box;">
-            <div
-              style="font-weight: bold; font-size: 8pt; text-transform: uppercase; margin-bottom: 2px; color: #000000;">
-              HÌNH 2: BIỂU ĐỒ MIỀN 5 TRỤC PHÁP Y NGÔN NGỮ HỌC
-            </div>
-            <img id="pdf-radarchart-img"
-              style="width: 100%; height: 130px; object-fit: contain; display: block; margin: 0 auto;" />
-            <div style="font-size: 7.5pt; font-style: italic; color: #475569; margin-top: 2px;">
-              (Đánh giá độ đơn điệu PPL, nhịp câu, sáo ngữ & dự đoán cú pháp)
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Bảng số liệu phân bổ các mục thực tế (Render động) -->
-        <div id="pdf-sections-table-container" style="margin-top: 4px;">
-        </div>
-      </div>
-
-      <!-- VII. QUY CHUẨN HIỆU CHỈNH HỌC THUẬT & KHUYẾN NGHỊ CỦA HỘI ĐỒNG (TRIỆT TIÊU 100% LỖI ACOG) -->
-      <div style="margin-bottom: 10px; font-size: 9pt;" class="pdf-no-break">
-        <div
-          style="font-weight: bold; text-transform: uppercase; margin-bottom: 3px; padding-bottom: 1px; font-size: 9.5pt;">
-          VII. QUY CHUẨN HIỆU CHỈNH HỌC THUẬT & KHUYẾN NGHỊ CỦA HỘI ĐỒNG
-        </div>
-        <div style="line-height: 1.35; text-align: justify; padding: 2px 0;">
-          <p style="margin: 2px 0;">
-            <strong>1. Chuyển đổi thể bị động và cấu trúc định nghĩa dịch máy:</strong> Chuyển các câu dạng thụ động
-            trừu tượng sang thể chủ động gắn với các thao tác kỹ thuật và thực nghiệm cụ thể của nhóm nghiên cứu.
-          </p>
-          <p style="margin: 2px 0;">
-            <strong>2. Triệt tiêu liên từ tương quan và từ nối sáo rỗng:</strong> Loại bỏ các cặp liên từ cân đối giả
-            định (<em>"không chỉ... mà còn..."</em>) và các từ nối chuyển tiếp máy móc ở đầu câu (<em>"bên cạnh đó",
-              "ngoài ra"</em>).
-          </p>
-          <p style="margin: 2px 0;">
-            <strong>3. Bổ sung tham số định lượng thực nghiệm:</strong> Thay thế các khẳng định cảm tính định tính bằng
-            các giá trị đo đạc có khoảng sai số thực nghiệm (<span class="katex-inline" data-expr="\pm \sigma">\pm
-              \sigma</span>) và đối chuẩn với tài liệu tham khảo chính thức theo tiêu chuẩn quốc tế (IEEE / ACM / ISO).
+        <div class="p-4 rounded-xl apple-surface-sub border">
+          <p class="font-times text-[14px] leading-relaxed text-zinc-700 italic">
+            “Mỗi sự đóng góp của bạn là sự giúp đỡ không chỉ cho riêng cá nhân phát triển dự án mà còn là sự ghi nhận về những gì công cụ đã hỗ trợ bạn. Thân gửi...”
           </p>
         </div>
       </div>
-
-      <!-- TUYÊN BỐ MIỄN TRỪ TRÁCH NHIỆM CHUẨN COPE -->
-      <div
-        style="margin-top: 6px; font-size: 6.8pt; font-style: italic; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 3px; text-align: justify; line-height: 1.25;"
-        class="pdf-no-break">
-        <strong>* Tuyên bố miễn trừ trách nhiệm (COPE & IEEE Advisory Disclaimer):</strong> Kết quả phân tích định lượng
-        bằng mô hình học máy và đối soát chỉ mục mang tính chất bằng chứng kỹ thuật pháp y độc lập, không thay thế hội
-        đồng chuyên môn có thẩm quyền của cơ sở đào tạo tiếp nhận công trình. Biên bản tuân thủ quy chuẩn liêm chính học
-        thuật Thông tư 08/2021/TT-BGDĐT và chuẩn quốc tế COPE.
-      </div>
-
-      <!-- VIII. Xác nhận của Hội đồng Thẩm định & Chữ ký số Đôi (Tích hợp Mã QR Xác thực Điện tử) -->
-      <div style="display: flex; justify-content: space-between; margin-top: 8px; align-items: flex-start;"
-        class="pdf-no-break">
-        <!-- Cột 1: Mã QR Xác thực số hóa -->
-        <div
-          style="text-align: center; width: 30%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;">
-          <div style="font-weight: bold; font-size: 7.5pt; text-transform: uppercase;">XÁC THỰC SỐ HÓA BẢN GỐC</div>
-          <div style="font-size: 6.5pt; font-style: italic; color: #475569;">(Quét mã QR để kiểm tra toàn vẹn)</div>
-          <div id="pdf-qr-code-box"
-            style="width: 54px; height: 54px; padding: 2px; border: 1px solid #1e3a8a; background: #ffffff; margin: 2px auto; display: flex; align-items: center; justify-content: center;">
-          </div>
-          <div style="font-size: 6pt; font-family: monospace; color: #1e3a8a; font-weight: bold; margin-top: 1px;">
-            MÃ TRA CỨU: <span id="pdf-qr-cert-code">SYN-2026/BB-GDHT-09</span>
-          </div>
-          <div style="font-weight: bold; font-size: 7.5pt; text-transform: uppercase; margin-top: 1px;">SYNAPES
-            INTEGRITY</div>
-        </div>
-
-        <!-- Cột 2: Giám định viên trưởng AI -->
-        <div style="text-align: center; width: 34%;">
-          <div style="font-weight: bold; font-size: 8pt; text-transform: uppercase;">GIÁM ĐỊNH VIÊN TRƯỞNG AI</div>
-          <div style="font-size: 7pt; font-style: italic; color: #333333;">(Ký điện tử & chứng thực số)</div>
-          <div
-            style="height: 38px; margin: 2px auto; display: flex; align-items: center; justify-content: center; font-style: italic; color: #000000; font-weight: bold; font-size: 11pt;">
-            Nguyễn Hoàng Thiện
-          </div>
-          <div style="font-weight: bold; font-size: 8.5pt; text-transform: uppercase;">KS NGUYỄN HOÀNG THIỆN</div>
-          <div
-            style="font-weight: bold; font-size: 6.5pt; text-transform: uppercase; color: #000000; margin-top: 1px; letter-spacing: -0.15px; white-space: nowrap;">
-            TRƯỞNG BAN CHUYỂN ĐỔI SỐ & AI
-          </div>
-          <div style="font-size: 6.8pt; color: #475569; margin-top: 1px;">
-            Hội đồng Giám định [SYNAPES AUDIT]
-          </div>
-        </div>
-
-        <!-- Cột 3: Chuyên gia Phản biện Độc lập Toán - Tin & KHMT -->
-        <div style="text-align: center; width: 34%;">
-          <div style="font-weight: bold; font-size: 8pt; text-transform: uppercase;">CHUYÊN GIA PHẢN BIỆN ĐỘC LẬP</div>
-          <div style="font-size: 7pt; font-style: italic; color: #333333;">(Ký xác nhận chuyên môn)</div>
-          <div
-            style="height: 38px; margin: 2px auto; display: flex; align-items: center; justify-content: center; font-style: italic; color: #000000; font-weight: bold; font-size: 11pt;">
-            Lê Quang Dũng
-          </div>
-          <div style="font-weight: bold; font-size: 8.5pt; text-transform: uppercase;">TS LÊ QUANG DŨNG</div>
-          <div
-            style="font-weight: bold; font-size: 6.5pt; text-transform: uppercase; color: #000000; margin-top: 1px; letter-spacing: -0.15px; white-space: nowrap;">
-            CHUYÊN GIA TOÁN - TIN & KHMT
-          </div>
-          <div style="font-size: 6.8pt; color: #475569; margin-top: 1px;">
-            Viện Nghiên cứu KH&CN Tiên tiến
-          </div>
-        </div>
-      </div>
-
     </div>
-
-    <!-- TRANG 3+: BẢNG MA TRẬN ĐỐI SOÁT PHÁP Y HỌC THUẬT (Được phân trang động chuẩn A4, chống cắt đôi hàng 100%) -->
-    <div id="pdf-matrix-pages-container">
-      <!-- Toàn bộ các trang đối soát chi tiết sẽ được render tại đây theo từng đợt hàng/trang -->
-    </div>
-
   </div>
 
-  <!-- CONTAINER BÁO CÁO NGUỒN TRÍCH DẪN (3 DẠNG) ĐỂ XUẤT/XEM TRƯỚC -->
-  <div id="printable-source-report-container" class="hidden font-times"
-    style="position: fixed; left: 0; top: 0; width: 710px; max-width: 710px; box-sizing: border-box; background: #FFFFFF; color: #000000; line-height: 1.35; z-index: -99999; pointer-events: none; margin: 0;">
-  </div>
-
-  <!-- ================= JAVASCRIPT LOGIC ================= -->
-  <!-- ================= TỆP MÃ NGUỒN ĐƯỢC MÃ HÓA BẢO VỆ ĐA TẦNG ================= -->
-  <script src="/static/js/synapes.bundle.min.js?v=4.6.0" defer></script>
+  <script src="/static/js/synapes.bundle.min.js?v=6.0.0" defer></script>
 </body>
 
 </html>

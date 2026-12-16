@@ -26,11 +26,15 @@ venv/
 .venv/
 ENV/
 
-# Temp & uploads
+# Temp, secrets & uploads
+.env
+.env.*
+*.map
 .user_uploaded/
 uploads/
 storage/
 app/storage/
+gas_payment_service/
 *.log
 
 # Docker
