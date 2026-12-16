@@ -3,7 +3,7 @@ import io
 import re
 import zipfile
 import xml.etree.ElementTree as ET
-from typing import Tuple, Dict, Any, List
+from typing import Tuple, Dict, Any, List, Optional
 
 import mammoth
 from pypdf import PdfReader
