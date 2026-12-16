@@ -210,7 +210,7 @@ class AcademicEvaluationEngine:
                 "priority": "P1",
                 "category": "Liêm chính Trích dẫn",
                 "action": f"Kiểm tra lại {hallucinated_cnt} mã DOI / mục [n] bị cảnh báo chưa khớp với Danh mục Tài liệu tham khảo.",
-                "impact": "Tránh lỗi trích dẫn ảo khi hội đồng thẩm định đối soát.",
+                "impact": "Tránh lỗi trích dẫn ảo khi đối soát nguồn tài liệu gốc.",
             })
         if net_sim >= 18.0:
             weaknesses.append(f"Tỷ lệ trùng lặp hiệu chỉnh ({net_sim}%) vượt ngưỡng an toàn học thuật.")
