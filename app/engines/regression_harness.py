@@ -33,6 +33,9 @@ class ForensicRegressionHarness:
             ("Test 14: Deep VI-EN Spelling & Typography Punctuation Detection", self._test_deep_vi_en_spelling_typography),
             ("Test 15: Binary DOCX & Structural Presentation Formatting Auditor", self._test_formatting_presentation_auditor),
             ("Test 16: 5-Dimension Academic Evaluation Rubric Engine (0-100)", self._test_five_axis_academic_evaluator),
+            ("Test 17: Vietnamese Consistency & Proper Noun Rules (v4.4)", self._test_vietnamese_consistency_and_proper_noun_rules),
+            ("Test 18: Binary DOCX Deep Presentation Checks (v4.4)", self._test_docx_binary_deep_presentation_checks),
+            ("Test 19: AI Discourse Analyzer 6-Axis Gate (v4.4)", self._test_ai_discourse_analyzer_multiaxes),
         ]
 
         results = {
@@ -349,6 +352,90 @@ Mô hình ngôn ngữ nhỏ chạy cục bộ (On-device TinyLM 1B–2B) hoàn t
         assert sum(d["max_score"] for d in dims) == 100
         assert eval_res["grade"] in ("A+", "A", "B+", "B", "C+", "C", "D")
         assert len(eval_res["action_plan"]) >= 1
+
+    def _test_vietnamese_consistency_and_proper_noun_rules(self):
+        from app.engines.spell_grammar_engine import spell_grammar_engine
+        bad_text = (
+            "Người dân việt nam cần chuẩn bì kỹ cho dự án tại hà nội để giành cho thế hệ sau. "
+            "Báo cáo ghi nhận hoà bình và hòa giải tăng 12,5% nhưng tỷ lệ khác là 14.5%, khối lượng 10kg đạt 50 % (xem bảng 1."
+        )
+        res = spell_grammar_engine.audit_document(bad_text)
+        err_types = " | ".join(d["type"] for d in res["details"])
+        assert res["consistency_count"] >= 3, res
+        assert "Viết hoa danh từ riêng" in err_types, err_types
+        assert "Lỗi nhất quán" in err_types or "Lỗi đóng mở ngoặc" in err_types, err_types
+        assert "Lỗi quy chuẩn đơn vị" in err_types, err_types
+
+        clean_text = (
+            "Tại Việt Nam và thành phố Hà Nội, hệ thống đạt hòa giải bền vững với tỷ lệ 12,5% trên mẫu 10 kg (Bảng 1)."
+        )
+        clean_res = spell_grammar_engine.audit_document(clean_text)
+        assert clean_res["consistency_count"] == 0, clean_res
+
+    def _test_docx_binary_deep_presentation_checks(self):
+        import io
+        from docx import Document
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        from docx.shared import Pt
+        from app.engines.formatting_auditor import formatting_auditor
+
+        doc = Document()
+        for h_txt in ("1. Mở đầu nghiên cứu khoa học", "2. Phương pháp đánh giá mô hình"):
+            hp = doc.add_paragraph()
+            hr = hp.add_run(h_txt)
+            hr.bold = True
+            hr.font.name = "Times New Roman"
+            hr.font.size = Pt(13)
+            for idx in range(2):
+                bp = doc.add_paragraph(
+                    f"Đoạn văn thứ {idx + 1} trình bày cơ sở lý thuyết, giả thuyết mô hình hóa và dữ liệu khảo sát học thuật dài."
+                )
+                bp.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY if idx == 0 else WD_ALIGN_PARAGRAPH.LEFT
+                for r in bp.runs:
+                    r.font.name = "Times New Roman"
+                    r.font.size = Pt(12)
+
+        tbl = doc.add_table(rows=1, cols=2)
+        tbl.cell(0, 0).text = "Chỉ tiêu"
+        tbl.cell(0, 1).text = "Giá trị"
+        doc.add_paragraph("Bảng 1: Tổng hợp số liệu đo lường đặt sai xuống dưới bảng.")
+
+        buf = io.BytesIO()
+        doc.save(buf)
+        raw_txt = "\n".join(p.text for p in doc.paragraphs)
+        res = formatting_auditor.audit_formatting(raw_txt, filename="deep.docx", file_bytes=buf.getvalue())
+        cats = " | ".join(x["category"] for x in res["issues"])
+        assert "Định dạng đề mục (Heading)" in cats, cats
+        assert "Căn lề đoạn văn" in cats, cats
+        assert "Vị trí chú thích Bảng/Hình" in cats, cats
+
+    def _test_ai_discourse_analyzer_multiaxes(self):
+        from app.engines.ai_detector import DeepForensicAcademicAIDetector
+        from app.engines.discourse_analyzer import discourse_analyzer
+
+        det = DeepForensicAcademicAIDetector()
+        ai_prose = (
+            "## Tổng quan về chuyển đổi số\n\n"
+            "Trong bối cảnh hiện nay, không thể phủ nhận rằng chuyển đổi số đóng vai trò then chốt trong việc nâng cao năng lực cạnh tranh — mở ra nhiều triển vọng mới. "
+            "Bên cạnh đó, cần lưu ý rằng việc tối ưu hóa quy trình giúp tạo động lực mạnh mẽ cho sự phát triển bền vững và toàn diện.\n\n"
+            "Thứ nhất, hệ thống tích hợp **Hiệu suất cao**: Nâng cao tốc độ xử lý dữ liệu trong mọi tình huống doanh nghiệp.\n"
+            "Thứ hai, giải pháp đảm bảo **Tính linh hoạt**: Cho phép thích ứng nhanh chóng với biến động của thị trường hiện đại.\n"
+            "Thứ ba, công nghệ thúc đẩy **Khả năng mở rộng**: Mang lại những giá trị thiết thực cho tổ chức quy mô lớn.\n"
+            "Cuối cùng, nền tảng củng cố **Quản trị thông minh**: Đáp ứng ngày càng tốt hơn nhu cầu vận hành số hóa.\n\n"
+            "Tóm lại, nhìn một cách toàn diện, đây là nền tảng vững chắc để phát triển bền vững và toàn diện."
+        )
+        ai_res = det.analyze_full_document(ai_prose)
+        disc_ai = discourse_analyzer.analyze(ai_prose, ai_res["sentences"], ai_res)
+        assert disc_ai["discourse_ai_score"] >= 50.0, disc_ai
+
+        human_prose = (
+            "Nhóm nghiên cứu tiến hành đo đạc độ trễ gói tin trên 42 thiết bị cảm biến LoRaWAN đặt tại tầng hầm tòa nhà B1 trong 14 ngày liên tục [1]. "
+            "Khi tăng tải phát từ 10 byte lên 64 byte, tỷ lệ mất gói tăng từ 2,4% lên 11,8% tại nút xa nhất (p < 0,01). "
+            "Riêng cảm biến số 07 bị nhiễu nguồn pin nên chúng tôi phải hàn lại tụ lọc 100 uF vào ngày thứ ba trước khi thu tiếp dữ liệu thô."
+        )
+        hum_res = det.analyze_full_document(human_prose)
+        disc_hum = discourse_analyzer.analyze(human_prose, hum_res["sentences"], hum_res)
+        assert disc_hum["discourse_ai_score"] < 35.0, disc_hum
 
 
 if __name__ == "__main__":

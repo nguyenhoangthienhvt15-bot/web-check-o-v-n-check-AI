@@ -22,6 +22,10 @@ from app.engines.rules.forensic_knowledge_base import (
     LISTICLE_TERM_REGEX,
     LISTICLE_EXPLANATORY_TRIGGERS,
 )
+from app.engines.discourse_analyzer import (
+    AI_SIGNATURE_VI_RXS,
+    AI_SIGNATURE_EN_RXS,
+)
 
 _VI_DIACRITIC_RE = re.compile(r"[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]", re.IGNORECASE)
 _EMPIRICAL_ANCHOR_RE = re.compile(
@@ -534,6 +538,19 @@ class DeepForensicAcademicAIDetector:
                         total_cliche_hits += 1
                         diagnostics.append("Chèn giải thích giữa câu bằng dấu gạch ngang dài (' — ').")
 
+                # 4c. Tích hợp mật độ quán ngữ AI cấp câu (v4.4 Discourse Signatures)
+                if not is_formal_proof and w_count >= 12:
+                    sig_hits = sum(1 for rx in AI_SIGNATURE_VI_RXS if rx.search(s_text)) + sum(
+                        1 for rx in AI_SIGNATURE_EN_RXS if rx.search(s_text)
+                    )
+                    if sig_hits >= 2:
+                        cliche_score += 0.18
+                        matched_cliches += 1
+                        total_cliche_hits += 1
+                        diagnostics.append(
+                            f"Mật độ cụm rào đón/quán ngữ AI cao trong câu ({sig_hits} dấu hiệu)."
+                        )
+
             # 5. Danh mục định nghĩa kiểu sách giáo khoa / listicle
             is_listicle = False
             term_match = self.listicle_term_rx.match(s_text.strip())
@@ -721,7 +738,7 @@ class DeepForensicAcademicAIDetector:
             verdict_badge = "DANGER_AI"
 
         return {
-            "methodology": "SYNAPES Multi-Signal Forensic Stylometry v4.0 (Corpus Surprisal + Multi-Level Burstiness + Empirical Anchors)",
+            "methodology": "SYNAPES Multi-Signal Forensic Stylometry v4.4 (Corpus Surprisal + Burstiness + Discourse AI Analyzer)",
             "binoculars_score": binoculars_ratio,
             "stylometric_index": binoculars_ratio,
             "is_ai_generated": overall_ai_pct >= 40.0,

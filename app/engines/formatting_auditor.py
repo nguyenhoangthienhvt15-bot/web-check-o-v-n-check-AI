@@ -1,8 +1,10 @@
 """
-SYNAPES PRESENTATION & FORMATTING AUDITOR v4.3
+SYNAPES PRESENTATION & FORMATTING AUDITOR v4.4
 ----------------------------------------------
 Kiểm toán toàn diện thể thức trình bày, bố cục nhị phân (.docx / .pdf) và tính nhất quán học thuật:
-1. Binary DOCX XML audit: font chữ thân bài, cỡ chữ (pt), lề trang (cm), giãn dòng, đoạn trống thừa.
+1. Binary DOCX XML audit: font chữ thân bài, cỡ chữ (pt), lề trang (cm), giãn dòng, đoạn trống thừa,
+   Heading Style vs in đậm thủ công, căn lề (justify/left), thụt lề đầu dòng, đánh số trang, Mục lục tự động,
+   và vị trí chú thích Bảng (trên bảng) / Hình (dưới ảnh).
 2. Binary PDF layout audit (PyMuPDF): họ phông chữ thực tế, cỡ chữ chủ đạo, lề trang thực tế.
 3. Cấu trúc đề mục (phát hiện nhảy số 1.1 -> 1.3 hoặc nhảy cấp), đánh số & tham chiếu Hình/Bảng,
    tính nhất quán chuẩn trích dẫn (IEEE [n] vs APA), URL trần trong thân bài, đoạn quá dài (>220 từ),
@@ -77,15 +79,23 @@ class FormattingPresentationAuditor:
             "dominant_size_pt": None,
             "margins_cm": None,
             "line_spacing": None,
+            "heading_styles_used": False,
+            "page_numbers": False,
+            "toc_detected": False,
         }
         issues: List[Dict[str, Any]] = []
         if not file_bytes:
             return metrics, issues
 
+        header_footer_xmls: List[bytes] = []
         try:
             with zipfile.ZipFile(io.BytesIO(file_bytes), "r") as zf:
-                doc_xml = zf.read("word/document.xml") if "word/document.xml" in zf.namelist() else b""
-                styles_xml = zf.read("word/styles.xml") if "word/styles.xml" in zf.namelist() else b""
+                names = zf.namelist()
+                doc_xml = zf.read("word/document.xml") if "word/document.xml" in names else b""
+                styles_xml = zf.read("word/styles.xml") if "word/styles.xml" in names else b""
+                for nm in names:
+                    if (nm.startswith("word/header") or nm.startswith("word/footer")) and nm.endswith(".xml"):
+                        header_footer_xmls.append(zf.read(nm))
         except Exception:
             return metrics, issues
 
@@ -120,10 +130,17 @@ class FormattingPresentationAuditor:
         font_chars: Counter = Counter()
         size_chars: Counter = Counter()
         spacing_vals: Counter = Counter()
+        jc_counts: Counter = Counter()
+        sample_anchor_by_jc: Dict[str, str] = {}
+        indent_counts: Counter = Counter()
+        sample_anchor_indent: str = ""
+        manual_bold_headings: List[str] = []
+        total_word_est = 0
         empty_run = 0
         max_empty_run = 0
         sample_anchor_by_font: Dict[str, str] = {}
         sample_anchor_by_size: Dict[float, str] = {}
+        has_toc_style = False
 
         for p in root.findall(f".//{w_ns}p"):
             p_texts = [t.text or "" for t in p.findall(f".//{w_ns}t")]
@@ -133,9 +150,13 @@ class FormattingPresentationAuditor:
                 max_empty_run = max(max_empty_run, empty_run)
                 continue
             empty_run = 0
+            total_word_est += len(p_joined.split())
 
             ppr = p.find(f"{w_ns}pPr")
             p_style = ""
+            jc_val = "left"
+            has_num_pr = False
+            has_first_line = False
             if ppr is not None:
                 ps = ppr.find(f"{w_ns}pStyle")
                 if ps is not None:
@@ -145,8 +166,64 @@ class FormattingPresentationAuditor:
                     line_val = int(sp.attrib[f"{w_ns}line"])
                     if line_val >= 120:
                         spacing_vals[round(line_val / 240.0, 2)] += len(p_joined)
+                jc_el = ppr.find(f"{w_ns}jc")
+                if jc_el is not None:
+                    jc_val = (jc_el.attrib.get(f"{w_ns}val") or "left").lower()
+                has_num_pr = ppr.find(f"{w_ns}numPr") is not None
+                ind_el = ppr.find(f"{w_ns}ind")
+                if ind_el is not None:
+                    fl_raw = ind_el.attrib.get(f"{w_ns}firstLine", "")
+                    if fl_raw.isdigit() and int(fl_raw) >= 120:
+                        has_first_line = True
 
+            if "toc" in p_style:
+                has_toc_style = True
             is_heading_style = "heading" in p_style or "title" in p_style
+            if is_heading_style:
+                metrics["heading_styles_used"] = True
+
+            # Thống kê căn lề & thụt lề đầu dòng đối với đoạn văn thân bài dài
+            if not is_heading_style and "toc" not in p_style and "caption" not in p_style and len(p_joined) >= 60:
+                norm_jc = "both" if jc_val == "both" else ("left" if jc_val in ("left", "start") else jc_val)
+                if norm_jc in ("both", "left"):
+                    jc_counts[norm_jc] += 1
+                    if norm_jc not in sample_anchor_by_jc:
+                        sample_anchor_by_jc[norm_jc] = p_joined[:90]
+                if not has_num_pr:
+                    key_ind = "indented" if has_first_line else "flush"
+                    indent_counts[key_ind] += 1
+                    if not sample_anchor_indent and key_ind == "flush":
+                        sample_anchor_indent = p_joined[:90]
+
+            # Phát hiện tiêu đề in đậm thủ công không dùng Heading Style
+            bold_runs = 0
+            text_runs = 0
+            for r in p.findall(f".//{w_ns}r"):
+                rt = "".join(t.text or "" for t in r.findall(f"{w_ns}t")).strip()
+                if not rt:
+                    continue
+                text_runs += 1
+                rpr_chk = r.find(f"{w_ns}rPr")
+                if rpr_chk is not None:
+                    b_el = rpr_chk.find(f"{w_ns}b")
+                    if b_el is not None and (b_el.attrib.get(f"{w_ns}val", "1").lower() not in ("0", "false")):
+                        bold_runs += 1
+
+            if (
+                not is_heading_style
+                and "toc" not in p_style
+                and text_runs > 0
+                and bold_runs == text_runs
+                and 2 <= len(p_joined.split()) <= 14
+                and len(p_joined) <= 95
+                and not p_joined.endswith((".", ";", ","))
+                and re.match(
+                    r'^(?:\d+(?:\.\d+)*[.)]?\s+|(?:Chương|Phần|CHƯƠNG|PHẦN|MỞ ĐẦU|KẾT LUẬN|TÀI LIỆU|ABSTRACT|INTRODUCTION|METHODOLOGY|CONCLUSION)\b)',
+                    p_joined,
+                )
+            ):
+                manual_bold_headings.append(p_joined)
+
             for r in p.findall(f".//{w_ns}r"):
                 rt = "".join(t.text or "" for t in r.findall(f"{w_ns}t")).strip()
                 if len(rt) < 2:
@@ -258,6 +335,131 @@ class FormattingPresentationAuditor:
                 "title": f"Xuất hiện {max_empty_run} dòng Enter trống liên tiếp",
                 "detail": "Dùng nhiều phím Enter liên tiếp để giãn đoạn/ngắt trang dễ gây xô lệch bố cục khi in hoặc mở trên máy khác.",
                 "recommendation": "Xóa các đoạn trống thừa và dùng Paragraph Spacing / Page Break (Ctrl+Enter) chuẩn mực.",
+                "anchor_text": "",
+            })
+
+        # Heading Style vs In đậm thủ công
+        if len(manual_bold_headings) >= 2 and not metrics["heading_styles_used"]:
+            issues.append({
+                "category": "Định dạng đề mục (Heading)",
+                "severity": "MEDIUM",
+                "title": f"Dùng in đậm thủ công cho {len(manual_bold_headings)} đề mục thay vì Heading Style",
+                "detail": (
+                    f"Phát hiện các đề mục như '{manual_bold_headings[0][:60]}' đang được tô đậm trực tiếp trên Style Normal, "
+                    "khiến Word không thể tự tạo Mục lục (TOC) và Navigation Pane."
+                ),
+                "recommendation": "Áp dụng Style Heading 1 / Heading 2 / Heading 3 cho các tiêu đề chương mục.",
+                "anchor_text": manual_bold_headings[0][:90],
+            })
+
+        # Trộn lẫn căn lề thân bài (Justify vs Left)
+        total_jc = sum(jc_counts.values())
+        if total_jc >= 4 and jc_counts.get("both", 0) >= 2 and jc_counts.get("left", 0) >= 2:
+            left_pct = jc_counts["left"] * 100.0 / total_jc
+            both_pct = jc_counts["both"] * 100.0 / total_jc
+            if left_pct >= 20.0 and both_pct >= 20.0:
+                issues.append({
+                    "category": "Căn lề đoạn văn",
+                    "severity": "LOW",
+                    "title": "Trộn lẫn căn đều hai bên (Justify) và căn trái (Left) trong thân bài",
+                    "detail": f"Ghi nhận {both_pct:.0f}% đoạn căn đều (Justify) xen kẽ {left_pct:.0f}% đoạn căn trái (Left).",
+                    "recommendation": "Thống nhất căn đều hai bên (Ctrl+J) cho toàn bộ đoạn văn nội dung chính.",
+                    "anchor_text": sample_anchor_by_jc.get("left", ""),
+                })
+
+        # Thụt lề đầu dòng không đồng nhất
+        total_ind = sum(indent_counts.values())
+        if total_ind >= 4 and indent_counts.get("indented", 0) >= 2 and indent_counts.get("flush", 0) >= 2:
+            if (indent_counts["indented"] * 100.0 / total_ind) >= 20.0 and (indent_counts["flush"] * 100.0 / total_ind) >= 20.0:
+                issues.append({
+                    "category": "Thụt lề đầu dòng",
+                    "severity": "LOW",
+                    "title": "Thụt lề đầu dòng (First-line indent) không đồng nhất giữa các đoạn văn",
+                    "detail": f"Có {indent_counts['indented']} đoạn thụt đầu dòng và {indent_counts['flush']} đoạn sát lề trái xen kẽ nhau.",
+                    "recommendation": "Cấu hình First line indent thống nhất (vd: 1.0–1.27 cm) trong Style Normal.",
+                    "anchor_text": sample_anchor_indent,
+                })
+
+        # Kiểm tra vị trí chú thích Bảng (phải ở TRÊN bảng) và Hình (phải ở DƯỚI hình)
+        body = root.find(f"{w_ns}body")
+        if body is not None:
+            seq: List[Tuple[str, str]] = []
+            for child in body:
+                if child.tag == f"{w_ns}tbl":
+                    seq.append(("tbl", ""))
+                elif child.tag == f"{w_ns}p":
+                    ptxt = "".join(t.text or "" for t in child.findall(f".//{w_ns}t")).strip()
+                    has_draw = child.find(f".//{w_ns}drawing") is not None or child.find(f".//{w_ns}pict") is not None
+                    if has_draw:
+                        seq.append(("drawing", ptxt))
+                    if ptxt:
+                        seq.append(("p", ptxt))
+
+            for idx, (kind, payload) in enumerate(seq):
+                if kind != "p":
+                    continue
+                if re.match(r'^(?:Bảng|Table)\s+\d+(?:\.\d+)*\b', payload, flags=re.IGNORECASE):
+                    if idx > 0 and seq[idx - 1][0] == "tbl":
+                        issues.append({
+                            "category": "Vị trí chú thích Bảng/Hình",
+                            "severity": "MEDIUM",
+                            "title": "Chú thích Bảng đặt sai vị trí (nằm dưới bảng thay vì phía trên)",
+                            "detail": f"Phát hiện tiêu đề '{payload[:70]}' nằm ngay sau bảng số liệu. Chuẩn học thuật yêu cầu tên Bảng đặt ở phía TRÊN bảng.",
+                            "recommendation": "Di chuyển dòng tiêu đề Bảng lên ngay phía trên bảng tương ứng.",
+                            "anchor_text": payload[:90],
+                        })
+                elif re.match(r'^(?:Hình|Figure|Fig\.|Sơ đồ|Biểu đồ)\s+\d+(?:\.\d+)*\b', payload, flags=re.IGNORECASE):
+                    if idx + 1 < len(seq) and seq[idx + 1][0] == "drawing":
+                        issues.append({
+                            "category": "Vị trí chú thích Bảng/Hình",
+                            "severity": "MEDIUM",
+                            "title": "Chú thích Hình/Biểu đồ đặt sai vị trí (nằm trên ảnh thay vì phía dưới)",
+                            "detail": f"Phát hiện tiêu đề '{payload[:70]}' đặt phía trên đối tượng hình ảnh. Chuẩn học thuật yêu cầu tên Hình đặt phía DƯỚI ảnh.",
+                            "recommendation": "Di chuyển dòng chú thích Hình xuống ngay bên dưới hình minh họa.",
+                            "anchor_text": payload[:90],
+                        })
+
+        # Kiểm tra trường PAGE (đánh số trang) & TOC (Mục lục tự động)
+        has_page_num = False
+        has_toc_field = has_toc_style or bool(re.search(rb'\bTOC\b', doc_xml))
+        for hf_xml in header_footer_xmls + [doc_xml]:
+            try:
+                hf_root = ET.fromstring(hf_xml)
+                for instr in hf_root.findall(f".//{w_ns}instrText"):
+                    itxt = (instr.text or "").upper()
+                    if re.search(r'\bPAGE\b', itxt):
+                        has_page_num = True
+                    if re.search(r'\bTOC\b', itxt):
+                        has_toc_field = True
+                for fs in hf_root.findall(f".//{w_ns}fldSimple"):
+                    fattr = (fs.attrib.get(f"{w_ns}instr") or "").upper()
+                    if re.search(r'\bPAGE\b', fattr):
+                        has_page_num = True
+                    if re.search(r'\bTOC\b', fattr):
+                        has_toc_field = True
+            except Exception:
+                continue
+
+        metrics["page_numbers"] = has_page_num
+        metrics["toc_detected"] = has_toc_field
+
+        if total_word_est >= 900 and not has_page_num:
+            issues.append({
+                "category": "Đánh số trang",
+                "severity": "MEDIUM",
+                "title": f"Tài liệu ({total_word_est} từ) chưa chèn trường đánh số trang tự động (PAGE)",
+                "detail": "Không phát hiện trường đánh số trang trong Header/Footer của tệp Word.",
+                "recommendation": "Vào Insert → Page Number để đánh số trang tự động cho tài liệu.",
+                "anchor_text": "",
+            })
+
+        if total_word_est >= 2500 and not has_toc_field:
+            issues.append({
+                "category": "Mục lục tự động",
+                "severity": "LOW",
+                "title": f"Tài liệu dài ({total_word_est} từ) chưa có Mục lục tự động (Table of Contents)",
+                "detail": "Không tìm thấy trường TOC hoặc bảng mục lục chuẩn trong cấu trúc Word XML.",
+                "recommendation": "Sử dụng Heading Style kết hợp References → Table of Contents để tạo mục lục tự động.",
                 "anchor_text": "",
             })
 

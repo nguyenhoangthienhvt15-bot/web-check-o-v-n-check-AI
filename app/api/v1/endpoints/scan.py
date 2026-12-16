@@ -23,6 +23,7 @@ from app.core.quota_manager import quota_manager
 from app.core.security_middleware import extract_safe_client_ip
 from app.engines.academic_evaluator import academic_evaluator
 from app.engines.ai_detector import DeepForensicAcademicAIDetector
+from app.engines.discourse_analyzer import discourse_analyzer
 from app.engines.formatting_auditor import formatting_auditor
 from app.engines.plagiarism import plagiarism_engine
 from app.engines.source_verifier import AcademicSourceVerificationEngine
@@ -114,7 +115,17 @@ async def analyze_document_content_async(
         progress_cb(28, "2/5: Đang phân tích Stylometry, Perplexity ngữ liệu và biến thiên nhịp câu...")
 
     ai_result = await asyncio.to_thread(ai_detector.analyze_full_document, text)
-    ai_percentage = ai_result["ai_percentage"]
+    ai_base_percentage = ai_result["ai_percentage"]
+    discourse_audit = await asyncio.to_thread(
+        discourse_analyzer.analyze, text, ai_result["sentences"], ai_result
+    )
+    content_sent_cnt = sum(1 for s in ai_result["sentences"] if not s.get("is_header"))
+    discourse_score = float(discourse_audit.get("discourse_ai_score") or 0.0)
+    if discourse_score >= 50.0 and content_sent_cnt >= 5:
+        ai_percentage = round(min(98.0, ai_base_percentage + (discourse_score - 50.0) * 0.35), 1)
+        ai_result = {**ai_result, "ai_percentage": ai_percentage}
+    else:
+        ai_percentage = ai_base_percentage
 
     if progress_cb:
         progress_cb(52, "3/5: Đang truy vấn đối soát trực tuyến OpenAlex, CrossRef, arXiv & Wikipedia...")
@@ -225,6 +236,7 @@ async def analyze_document_content_async(
         sources_audit=sources_audit,
         spell_audit=spell_audit,
         formatting_audit=formatting_audit,
+        discourse_audit=discourse_audit,
     )
 
     if progress_cb:
@@ -294,6 +306,8 @@ async def analyze_document_content_async(
             "stylometric_index": ai_result["stylometric_index"],
             "is_ai_generated": ai_result["is_ai_generated"],
             "ai_percentage": ai_percentage,
+            "ai_percentage_base": ai_base_percentage,
+            "discourse": discourse_audit,
             "ci_95": ai_result.get("ci_95", [0.0, 0.0]),
             "ci_95_low": ai_result.get("ci_95_low", 0.0),
             "ci_95_high": ai_result.get("ci_95_high", 0.0),
@@ -401,6 +415,7 @@ async def process_document_background(task_id: str, filename: str, file_bytes: b
                     result.get("sentences") or [],
                     (result.get("spell_grammar_audit") or {}).get("details") or [],
                     (result.get("formatting_audit") or {}).get("issues") or [],
+                    ((result.get("ai_detection") or {}).get("discourse") or {}).get("findings") or [],
                 )
 
             async_task_manager.update_progress(
@@ -566,6 +581,7 @@ async def submit_file_scan(request: Request, file: UploadFile = File(...)):
                     result.get("sentences") or [],
                     (result.get("spell_grammar_audit") or {}).get("details") or [],
                     (result.get("formatting_audit") or {}).get("issues") or [],
+                    ((result.get("ai_detection") or {}).get("discourse") or {}).get("findings") or [],
                 )
             return result
     except HTTPException:

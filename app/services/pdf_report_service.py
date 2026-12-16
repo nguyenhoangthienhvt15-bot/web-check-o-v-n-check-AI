@@ -212,6 +212,28 @@ def _build_main_typst(data: Dict[str, Any], has_logo: bool, has_qr: bool) -> str
     grade_lbl = eval_data.get("grade_label", "Đánh giá định lượng đa trục")
     fmt_sc = fmt_data.get("formatting_score", "--")
 
+    disc_data = _safe_dict(ai_det.get("discourse"))
+    disc_axes = _safe_dict(disc_data.get("axes"))
+    disc_labels = _safe_dict(disc_data.get("axis_labels"))
+    disc_sc = disc_data.get("discourse_ai_score", 0.0)
+    disc_verdict = disc_data.get("verdict", "Phân tích diễn ngôn chuẩn")
+    disc_order = [
+        ("lexicon", "Từ vựng & Quán ngữ AI"),
+        ("structure", "Cấu trúc trình bày khuôn mẫu"),
+        ("argument", "Lập luận thiếu dẫn chứng"),
+        ("presentation", "Trình bày Markdown / Listicle"),
+        ("rhythm", "Nhịp điệu đồng nhất"),
+        ("cohesion", "Liên kết đoạn rập khuôn"),
+    ]
+    disc_rows = []
+    for idx, (ak, default_lbl) in enumerate(disc_order):
+        aval = float(disc_axes.get(ak, 0.0) or 0.0)
+        albl = disc_labels.get(ak, default_lbl)
+        lvl_txt = "Rủi ro cao" if aval >= 55 else ("Trung bình" if aval >= 30 else "Tự nhiên")
+        disc_rows.append(
+            f"{_typ_cell(str(idx + 1))}, {_typ_cell(albl)}, {_typ_cell(f'{aval:.1f}/100')}, {_typ_cell(lvl_txt)},"
+        )
+
     preamble = _base_typst_preamble("BÁO CÁO PHÂN TÍCH TÍNH TOÀN VẸN HỌC THUẬT", cert_id, date_vn, has_logo)
     meth = ai_det.get("methodology", "SYNAPES Multi-Signal Forensic Stylometry v4.0")
     return preamble + f"""
@@ -283,6 +305,20 @@ def _build_main_typst(data: Dict[str, Any], has_logo: bool, has_qr: bool) -> str
   fill: (_, y) => if y == 0 {{ rgb("#f1f5f9") }} else {{ white }},
   [*STT*], [*Hạng mục*], [*Vấn đề ghi nhận*], [*Khuyến nghị sửa*],
   {chr(10).join(fmt_rows)}
+)
+
+#v(8pt)
+#text(size: 10pt, weight: "bold")[#{_typ_str(f"V. DẤU HIỆU AI THEO DIỄN NGÔN TOÀN BÀI ({disc_sc}/100)")}]
+#v(3pt)
+#text(size: 8.5pt, style: "italic", fill: rgb("#334155"))[#{_typ_str(disc_verdict)}]
+#v(4pt)
+#table(
+  columns: (8%, 46%, 18%, 28%),
+  stroke: 0.4pt + rgb("#cbd5e1"),
+  inset: 4.5pt,
+  fill: (_, y) => if y == 0 {{ rgb("#f1f5f9") }} else {{ white }},
+  [*TT*], [*Trục phân tích diễn ngôn*], [*Chỉ số*], [*Đánh giá*],
+  {chr(10).join(disc_rows)}
 )
 
 #v(10pt)

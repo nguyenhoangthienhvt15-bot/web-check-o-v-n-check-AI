@@ -458,20 +458,22 @@ def compute_pdf_annotations(
     sentences: List[Dict[str, Any]],
     spell_details: List[Dict[str, Any]],
     format_issues: Optional[List[Dict[str, Any]]] = None,
+    discourse_findings: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Định vị tọa độ thực [x, y, w, h] của câu nghi vấn, lỗi chính tả và lỗi trình bày trên trang PDF gốc."""
+    """Định vị tọa độ thực [x, y, w, h] của câu nghi vấn, lỗi chính tả, lỗi trình bày và dấu hiệu diễn ngôn AI trên trang PDF gốc."""
     if not _HAS_FITZ or not file_bytes:
-        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": [], "format_rects": []}
+        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": [], "format_rects": [], "discourse_rects": []}
 
     pages_meta: List[Dict[str, Any]] = []
     sentence_rects: List[Dict[str, Any]] = []
     spell_rects: List[Dict[str, Any]] = []
     format_rects: List[Dict[str, Any]] = []
+    discourse_rects: List[Dict[str, Any]] = []
 
     try:
         doc = fitz.open(stream=file_bytes, filetype="pdf")
     except Exception:
-        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": [], "format_rects": []}
+        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": [], "format_rects": [], "discourse_rects": []}
 
     try:
         max_pages = min(doc.page_count, 120)
@@ -616,12 +618,42 @@ def compute_pdf_annotations(
                     })
                     break
 
+        # Định vị các dấu hiệu diễn ngôn AI trên trang PDF gốc
+        for df in (discourse_findings or [])[:25]:
+            if not isinstance(df, dict):
+                continue
+            anchor = re.sub(r"\s+", " ", str(df.get("anchor_text") or "")).strip()
+            if len(anchor) < 4:
+                continue
+            snippet = anchor[:85]
+            for p_idx, page in enumerate(page_objs):
+                hits = page.search_for(snippet)
+                if not hits and len(snippet) > 36:
+                    hits = page.search_for(snippet[:36])
+                if not hits:
+                    continue
+                pw = float(page.rect.width)
+                ph = float(page.rect.height)
+                norm = _normalize_fitz_rects(hits[:3], pw, ph)
+                if norm:
+                    discourse_rects.append({
+                        "page": p_idx + 1,
+                        "axis": str(df.get("axis") or "discourse"),
+                        "axis_label": str(df.get("axis_label") or "Diễn ngôn AI"),
+                        "severity": str(df.get("severity") or "MEDIUM"),
+                        "title": str(df.get("title") or ""),
+                        "detail": str(df.get("detail") or ""),
+                        "rects": norm,
+                    })
+                    break
+
         return {
             "page_count": doc.page_count,
             "pages": pages_meta,
             "sentence_rects": sentence_rects,
             "spell_rects": spell_rects,
             "format_rects": format_rects,
+            "discourse_rects": discourse_rects,
         }
     finally:
         doc.close()

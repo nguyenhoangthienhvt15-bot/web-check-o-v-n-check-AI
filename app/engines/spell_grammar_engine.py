@@ -7,6 +7,8 @@ và tiêu chuẩn văn phong học thuật quốc tế IEEE / APA / Chicago Manu
 Quét 100% toàn văn tài liệu người dùng tải lên.
 """
 
+from __future__ import annotations
+
 import re
 import threading
 import unicodedata
@@ -242,6 +244,35 @@ class SpellGrammarEngine:
             (r'\bbảo\s+mât\b', 'bảo mật', 'Lỗi thiếu dấu nặng ("bảo mật")', 'HIGH'),
             (r'\btích\s+hơp\b', 'tích hợp', 'Lỗi thiếu dấu nặng ("tích hợp")', 'HIGH'),
             (r'\bkiêm\s+tra\b', 'kiểm tra', 'Lỗi thiếu dấu hỏi ("kiểm tra")', 'HIGH'),
+            # 6. Nhầm lẫn ngữ cảnh & thiếu dấu thanh phổ biến (v4.4)
+            (r'\b(?:để|cần|nên|phải|sẽ|được)\s+giành\s+(?:cho|thời\s+gian|sự|nguồn|phần)\b', 'dành', 'Nhầm lẫn từ vựng "giành" (tranh đoạt) và "dành" (trao tặng/bố trí)', 'HIGH'),
+            (r'\bdành\s+(?:giải|chiến\s+thắng|huy\s+chương|học\s+bổng|vị\s+trí|quyền)\b', 'giành', 'Nhầm lẫn từ vựng "dành" với "giành" (đạt được/tranh lấy)', 'HIGH'),
+            (r'\bchuẩn\s+bì\b', 'chuẩn bị', 'Lỗi thanh điệu/chính tả ("chuẩn bị")', 'HIGH'),
+            (r'\blam\s+việc\b', 'làm việc', 'Lỗi thiếu dấu huyền ("làm việc")', 'HIGH'),
+            (r'\bchỉnh\s+tả\b', 'chính tả', 'Lỗi chính tả ("chính tả", không phải "chỉnh tả")', 'HIGH'),
+            (r'\bđáng\s+kê\b', 'đáng kể', 'Lỗi thiếu dấu hỏi ("đáng kể")', 'HIGH'),
+            (r'\bxuất\s+xắc\b', 'xuất sắc', 'Lỗi phụ âm đầu "x/s": Chuẩn chính tả là "xuất sắc"', 'HIGH'),
+            (r'\bchân\s+trọng\b', 'trân trọng', 'Lỗi phụ âm đầu "ch/tr": Chuẩn chính tả là "trân trọng"', 'HIGH'),
+            (r'\bchương\s+trinh\b', 'chương trình', 'Lỗi thiếu dấu huyền ("chương trình")', 'HIGH'),
+            (r'\bphương\s+phap\b', 'phương pháp', 'Lỗi thiếu dấu sắc ("phương pháp")', 'HIGH'),
+            (r'\bnghiên\s+cưu\b', 'nghiên cứu', 'Lỗi thiếu dấu sắc ("nghiên cứu")', 'HIGH'),
+            (r'\bđánh\s+gia\b', 'đánh giá', 'Lỗi thiếu dấu sắc ("đánh giá")', 'HIGH'),
+            (r'\bchất\s+lương\b', 'chất lượng', 'Lỗi thiếu dấu nặng ("chất lượng")', 'HIGH'),
+            (r'\bdữ\s+liêu\b', 'dữ liệu', 'Lỗi thiếu dấu nặng ("dữ liệu")', 'HIGH'),
+            (r'\bmô\s+hinh\b', 'mô hình', 'Lỗi thiếu dấu huyền ("mô hình")', 'HIGH'),
+            (r'\bthuật\s+toan\b', 'thuật toán', 'Lỗi thiếu dấu sắc ("thuật toán")', 'HIGH'),
+        ]
+
+        # Quy tắc viết hoa danh từ riêng & cơ quan nhà nước (quét phân biệt hoa/thường với flags=0)
+        self.vi_case_sensitive_rules: List[Tuple[str, str, str, str]] = [
+            (r'\b(?:việt\s+nam|Việt\s+nam|việt\s+Nam)\b', 'Việt Nam', 'Quy tắc viết hoa (NĐ 30/2020/NĐ-CP): Tên quốc gia "Việt Nam" phải viết hoa chữ cái đầu mỗi tiếng', 'HIGH'),
+            (r'\b(?:hà\s+nội|Hà\s+nội|hà\s+Nội)\b', 'Hà Nội', 'Quy tắc viết hoa địa danh hành chính: "Hà Nội" phải viết hoa cả hai tiếng', 'HIGH'),
+            (r'\b(?:hồ\s+chí\s+minh|Hồ\s+chí\s+minh|Hồ\s+Chí\s+minh|hồ\s+Chí\s+Minh)\b', 'Hồ Chí Minh', 'Quy tắc viết hoa tên riêng/địa danh: "Hồ Chí Minh" phải viết hoa chữ cái đầu tất cả các tiếng', 'HIGH'),
+            (r'\b(?:đà\s+nẵng|Đà\s+nẵng|đà\s+Nẵng)\b', 'Đà Nẵng', 'Quy tắc viết hoa địa danh: "Đà Nẵng" phải viết hoa cả hai tiếng', 'HIGH'),
+            (r'\b(?:cộng\s+hòa\s+xã\s+hội\s+chủ\s+nghĩa|Cộng\s+hòa\s+xã\s+hội\s+chủ\s+nghĩa)\b', 'Cộng hòa Xã hội Chủ nghĩa', 'Quy tắc viết hoa quốc hiệu theo NĐ 30/2020/NĐ-CP', 'MEDIUM'),
+            (r'\bchính\s+phủ\s+(?:việt\s+nam|Việt\s+Nam)\b', 'Chính phủ Việt Nam', 'Quy tắc viết hoa tên cơ quan nhà nước theo NĐ 30/2020/NĐ-CP', 'MEDIUM'),
+            (r'\bbộ\s+giáo\s+dục\s+và\s+đào\s+tạo\b', 'Bộ Giáo dục và Đào tạo', 'Quy tắc viết hoa tên cơ quan bộ ngành theo NĐ 30/2020/NĐ-CP', 'MEDIUM'),
+            (r'\b(?:đại\s+học\s+quốc\s+gia|Đại\s+học\s+quốc\s+gia)\b', 'Đại học Quốc gia', 'Quy tắc viết hoa tên cơ sở giáo dục đại học theo NĐ 30/2020/NĐ-CP', 'LOW'),
         ]
 
     def _init_english_rules(self):
@@ -459,6 +490,14 @@ class SpellGrammarEngine:
             (r'\bcapable\s+to\s+\w+\b', 'capable of + V-ing', 'Collocation error: Use "capable of [gerund]" instead of "capable to"', 'HIGH'),
             (r'\bto\s+loose\s+(?:data|accuracy|information|weight|control|precision)\b', 'to lose', 'Word confusion: "loose" (adjective) vs "lose" (verb)', 'HIGH'),
             (r'\bhave\s+an\s+affect\s+on\b', 'have an effect on', 'Word confusion: "effect" is the noun, "affect" is the verb', 'HIGH'),
+            # 3. Additional Generic Academic Grammar Rules (v4.4)
+            (r'\bdoes\s+not\s+(?:works|shows|supports|uses|achieves|provides|demonstrates|indicates|requires|improves)\b', 'does not + base verb', 'Subject-verb agreement error: Auxiliary "does not" takes bare infinitive without "-s"', 'HIGH'),
+            (r'\bdid\s+not\s+(?:found|showed|used|achieved|proposed|evaluated|tested|implemented|developed)\b', 'did not + base verb', 'Verb tense error: Auxiliary "did not" takes bare infinitive, not past tense', 'HIGH'),
+            (r'\ban\s+(?:hypothesis|historical|heuristic|hierarchical)\b', 'a + /h/ noun/adj', 'Article grammar error: Use "a" before aspirated initial /h/', 'MEDIUM'),
+            (r'\ba\s+(?:algorithm|approach|analysis|experiment|architecture|evaluation|implementation|optimal|accuracy)\b', 'an + vowel-initial word', 'Article grammar error: Use "an" before vowel sound', 'HIGH'),
+            (r'\b(?:was|were|is|are)\s+(?:propose|implement|evaluate|develop|conduct|design|analyze|compare|validate)\b', 'be + past participle (-ed)', 'Passive voice morphology error: Missing past participle ending "-ed/-d"', 'HIGH'),
+            (r'\bthe\s+(?:results|findings|experiments|authors|models)\s+(?:shows|demonstrates|indicates|suggests|proves|confirms)\b', 'plural subject + base verb', 'Subject-verb agreement error: Plural noun requires plural verb without "-s"', 'HIGH'),
+            (r'\bthe\s+(?:result|study|paper|model|method|algorithm|experiment|system)\s+(?:show|demonstrate|indicate|suggest|prove|confirm)\b', 'singular subject + verb(-s)', 'Subject-verb agreement error: Third-person singular subject requires "-s"', 'HIGH'),
         ]
 
     def _init_phonotactic_patterns(self):
@@ -639,6 +678,266 @@ class SpellGrammarEngine:
                 spans.append((m.start(), m.end()))
         return spans
 
+    def _audit_consistency(
+        self,
+        text: str,
+        masked_spans: List[Tuple[int, int]],
+        _add_error: Any,
+    ) -> None:
+        """
+        TẦNG 7: KIỂM TRA NHẤT QUÁN TOÀN VĂN & VI LỖI CHẾ BẢN (v4.4).
+        Kiểm tra tính thống nhất bỏ dấu (cũ/mới, i/y), Unicode tổ hợp/dựng sẵn,
+        dấu thập phân, dấu ngoặc kép, cân bằng ngoặc đơn và quy chuẩn đơn vị/%/elip.
+        """
+        def _in_masked(s: int, e: int) -> bool:
+            return any(a <= s < b or a < e <= b for a, b in masked_spans)
+
+        # 7a. Nhất quán quy tắc bỏ dấu thanh (kiểu cũ oà/uỷ vs kiểu mới òa/ủy)
+        old_tone_matches = [
+            m for m in re.finditer(
+                r'\b[a-zà-ỹ]{0,4}(?:oà|oá|oả|oã|oạ|oè|oé|oẻ|oẽ|oẹ|uỳ|uý|uỷ|uỹ|uỵ)\b',
+                text,
+                flags=re.IGNORECASE | re.UNICODE,
+            )
+            if not _in_masked(m.start(), m.end())
+        ]
+        new_tone_matches = [
+            m for m in re.finditer(
+                r'\b[a-zà-ỹ]{0,4}(?:òa|óa|ỏa|õa|ọa|òe|óe|ỏe|õe|ọe|ùy|úy|ủy|ũy|ụy)\b',
+                text,
+                flags=re.IGNORECASE | re.UNICODE,
+            )
+            if not _in_masked(m.start(), m.end())
+        ]
+        if old_tone_matches and new_tone_matches:
+            minority = old_tone_matches if len(old_tone_matches) <= len(new_tone_matches) else new_tone_matches
+            pref_desc = "kiểu mới (hòa, thủy, hóa)" if len(new_tone_matches) >= len(old_tone_matches) else "kiểu cũ (hoà, thuỷ, hoá)"
+            for m in minority[:6]:
+                _add_error(
+                    lang="vi",
+                    lang_label="Tiếng Việt",
+                    err_type="Lỗi nhất quán chính tả",
+                    error_text=m.group(0),
+                    suggestion=f"Thống nhất {pref_desc}",
+                    m_start=m.start(),
+                    m_end=m.end(),
+                    rule=f"Tài liệu đang trộn lẫn hai quy tắc đặt dấu thanh (kiểu cũ và kiểu mới); cần thống nhất dùng {pref_desc}.",
+                    severity="MEDIUM",
+                )
+
+        # 7a-bis. Nhất quán cặp i/y cùng từ gốc (kĩ/kỹ, tỉ/tỷ, kì/kỳ, mĩ/mỹ)
+        for i_pat, y_pat, i_lbl, y_lbl in (
+            (r'\bk[ĩ]\b', r'\bk[ỹ]\b', 'kĩ', 'kỹ'),
+            (r'\bt[ỉ]\b', r'\bt[ỷ]\b', 'tỉ', 'tỷ'),
+            (r'\bk[ì]\b', r'\bk[ỳ]\b', 'kì', 'kỳ'),
+            (r'\bm[ĩ]\b', r'\bm[ỹ]\b', 'mĩ', 'mỹ'),
+        ):
+            i_ms = [m for m in re.finditer(i_pat, text, flags=re.IGNORECASE | re.UNICODE) if not _in_masked(m.start(), m.end())]
+            y_ms = [m for m in re.finditer(y_pat, text, flags=re.IGNORECASE | re.UNICODE) if not _in_masked(m.start(), m.end())]
+            if i_ms and y_ms:
+                minority = i_ms if len(i_ms) <= len(y_ms) else y_ms
+                target_lbl = y_lbl if len(y_ms) >= len(i_ms) else i_lbl
+                for m in minority[:4]:
+                    _add_error(
+                        lang="vi",
+                        lang_label="Tiếng Việt",
+                        err_type="Lỗi nhất quán chính tả",
+                        error_text=m.group(0),
+                        suggestion=target_lbl,
+                        m_start=m.start(),
+                        m_end=m.end(),
+                        rule=f"Trộn lẫn biến thể i/y ('{i_lbl}' và '{y_lbl}') trong cùng văn bản; nên thống nhất '{target_lbl}'.",
+                        severity="LOW",
+                    )
+
+        # 7b. Unicode NFD tổ hợp rời dấu (decomposed Unicode)
+        nfd_hits = 0
+        for m in re.finditer(r'[^\s.,;:!?()\[\]"{}]+', text):
+            tok = m.group(0)
+            if not any('\u0300' <= ch <= '\u036f' for ch in tok):
+                continue
+            nfc = unicodedata.normalize("NFC", tok)
+            if nfc != tok and not _in_masked(m.start(), m.end()):
+                _add_error(
+                    lang="vi",
+                    lang_label="Tiếng Việt",
+                    err_type="Lỗi mã hóa Unicode",
+                    error_text=tok,
+                    suggestion=nfc,
+                    m_start=m.start(),
+                    m_end=m.end(),
+                    rule="Phát hiện ký tự Unicode NFD tổ hợp rời dấu (dễ gây lỗi font/tìm kiếm); cần chuyển về chuẩn dựng sẵn NFC.",
+                    severity="MEDIUM",
+                )
+                nfd_hits += 1
+                if nfd_hits >= 8:
+                    break
+
+        # 7c. Trộn lẫn dấu thập phân (dấu phẩy ',' vs dấu chấm '.' trước đơn vị/% trong cùng tài liệu)
+        comma_dec = [
+            m for m in re.finditer(
+                r'(?<![.\d])\d+,\d+(?=[ \t]*(?:%|kg|mg|km|cm|mm|ml|gb|mb|kb|giờ|năm|triệu|tỷ|người)\b|%)',
+                text,
+                flags=re.IGNORECASE,
+            )
+            if not _in_masked(m.start(), m.end())
+        ]
+        dot_dec = [
+            m for m in re.finditer(
+                r'(?<![.\d])\d+\.\d+(?=[ \t]*(?:%|kg|mg|km|cm|mm|ml|gb|mb|kb|giờ|năm|triệu|tỷ|người)\b|%)',
+                text,
+                flags=re.IGNORECASE,
+            )
+            if not _in_masked(m.start(), m.end())
+        ]
+        if comma_dec and dot_dec:
+            minority = dot_dec if len(dot_dec) <= len(comma_dec) else comma_dec
+            use_comma = len(comma_dec) >= len(dot_dec)
+            for m in minority[:5]:
+                raw = m.group(0)
+                sugg = raw.replace(".", ",") if use_comma else raw.replace(",", ".")
+                _add_error(
+                    lang="vi" if use_comma else "en",
+                    lang_label="Tiếng Việt" if use_comma else "Tiếng Anh",
+                    err_type="Lỗi nhất quán số liệu",
+                    error_text=raw,
+                    suggestion=sugg,
+                    m_start=m.start(),
+                    m_end=m.end(),
+                    rule="Tài liệu trộn lẫn dấu thập phân (',' và '.'); cần thống nhất một chuẩn số liệu duy nhất.",
+                    severity="MEDIUM",
+                )
+
+        # 7d. Trộn lẫn dấu ngoặc kép thẳng ("...") và cong (“...”)
+        straight_q = [m for m in re.finditer(r'"[^"\n]{2,80}"', text) if not _in_masked(m.start(), m.end())]
+        curly_q = [m for m in re.finditer(r'“[^”\n]{2,80}”', text) if not _in_masked(m.start(), m.end())]
+        if straight_q and curly_q:
+            minority = straight_q if len(straight_q) <= len(curly_q) else curly_q
+            pref_q = "ngoặc kép cong (“...”)" if len(curly_q) >= len(straight_q) else "ngoặc kép thẳng (\"...\")"
+            for m in minority[:5]:
+                raw = m.group(0)
+                sugg = f"“{raw[1:-1]}”" if len(curly_q) >= len(straight_q) else f"\"{raw[1:-1]}\""
+                _add_error(
+                    lang="vi",
+                    lang_label="Tiếng Việt",
+                    err_type="Lỗi nhất quán dấu ngoặc",
+                    error_text=raw[:40],
+                    suggestion=sugg[:40],
+                    m_start=m.start(),
+                    m_end=m.end(),
+                    rule=f"Tài liệu trộn lẫn dấu ngoặc kép thẳng và cong; nên thống nhất sử dụng {pref_q}.",
+                    severity="LOW",
+                )
+
+        # 7e. Mất cân bằng đóng mở ngoặc đơn () hoặc ngoặc kép cong “” trong từng đoạn
+        for pm in re.finditer(r'[^\n]+', text):
+            p_txt = pm.group(0)
+            p_start = pm.start()
+            if len(p_txt.strip()) < 16 or _in_masked(p_start, pm.end()):
+                continue
+            # Quét cân bằng ngoặc đơn trái -> phải (bỏ qua đầu mục liệt kê '1)' hoặc 'a)' khi depth == 0)
+            depth = 0
+            last_open_idx = -1
+            extra_close_idx = -1
+            for ch_i, ch_c in enumerate(p_txt):
+                if ch_c == "(":
+                    depth += 1
+                    last_open_idx = ch_i
+                elif ch_c == ")":
+                    if depth > 0:
+                        depth -= 1
+                    else:
+                        prefix_slice = p_txt[:ch_i]
+                        if not re.search(r'(?:^|\s)(?:\d{1,2}|[a-zA-Z])$', prefix_slice):
+                            if extra_close_idx < 0:
+                                extra_close_idx = ch_i
+            if depth > 0 or extra_close_idx >= 0:
+                idx = last_open_idx if depth > 0 else extra_close_idx
+                if idx >= 0:
+                    abs_s = p_start + idx
+                    _add_error(
+                        lang="vi",
+                        lang_label="Tiếng Việt",
+                        err_type="Lỗi đóng mở ngoặc",
+                        error_text=p_txt[max(0, idx - 12):min(len(p_txt), idx + 20)].strip(),
+                        suggestion="Bổ sung/đóng cặp ngoặc '()'",
+                        m_start=abs_s,
+                        m_end=min(len(text), abs_s + 1),
+                        rule="Mất cân bằng cặp dấu ngoặc đơn '()' trong đoạn văn bản.",
+                        severity="MEDIUM",
+                    )
+            open_cq = p_txt.count("“")
+            close_cq = p_txt.count("”")
+            if open_cq != close_cq:
+                sym = "“" if open_cq > close_cq else "”"
+                idx = p_txt.find(sym)
+                if idx >= 0:
+                    abs_s = p_start + idx
+                    _add_error(
+                        lang="vi",
+                        lang_label="Tiếng Việt",
+                        err_type="Lỗi đóng mở ngoặc",
+                        error_text=p_txt[max(0, idx - 10):min(len(p_txt), idx + 24)].strip(),
+                        suggestion="Đóng/mở đủ cặp “...”",
+                        m_start=abs_s,
+                        m_end=min(len(text), abs_s + 1),
+                        rule="Dấu ngoặc kép cong (“...”) bị thiếu dấu mở hoặc dấu đóng tương ứng trong đoạn.",
+                        severity="MEDIUM",
+                    )
+
+        # 7f. Dính đơn vị đo lường (vd: '10kg' -> '10 kg')
+        for m in re.finditer(
+            r'(?<![A-Za-zÀ-ỹ])\b(\d+(?:[.,]\d+)?)(kg|mg|km|cm|mm|ml|gb|mb|kb|tb|hz|khz|mhz|ghz|kwh|ms|ns)\b',
+            text,
+            flags=re.IGNORECASE,
+        ):
+            if _in_masked(m.start(), m.end()):
+                continue
+            num_part, unit_part = m.group(1), m.group(2)
+            _add_error(
+                lang="vi",
+                lang_label="Tiếng Việt",
+                err_type="Lỗi quy chuẩn đơn vị",
+                error_text=m.group(0),
+                suggestion=f"{num_part} {unit_part}",
+                m_start=m.start(),
+                m_end=m.end(),
+                rule="Quy chuẩn chế bản SI/NĐ 30: Cần có 01 khoảng trắng giữa trị số và đơn vị đo lường.",
+                severity="LOW",
+            )
+
+        # 7g. Khoảng trắng thừa trước ký hiệu '%' (vd: '50 %' -> '50%')
+        for m in re.finditer(r'(\d)([ \t]+)(%)', text):
+            if _in_masked(m.start(), m.end()):
+                continue
+            _add_error(
+                lang="vi",
+                lang_label="Tiếng Việt",
+                err_type="Thể thức dấu câu",
+                error_text=m.group(0),
+                suggestion=f"{m.group(1)}%",
+                m_start=m.start(),
+                m_end=m.end(),
+                rule="Quy chuẩn chế bản: Viết liền ký hiệu '%' ngay sau chữ số (vd: '50%').",
+                severity="LOW",
+            )
+
+        # 7h. Dấu chấm lửng sai chuẩn ('..' hoặc '....', bỏ qua dòng dẫn mục lục .......)
+        for m in re.finditer(r'(?<!\.)(?:\.{4,5}|\.\.)(?!\.)', text):
+            if _in_masked(m.start(), m.end()):
+                continue
+            _add_error(
+                lang="vi",
+                lang_label="Tiếng Việt",
+                err_type="Thể thức dấu câu",
+                error_text=m.group(0),
+                suggestion="...",
+                m_start=m.start(),
+                m_end=m.end(),
+                rule="Dấu chấm lửng chuẩn học thuật chỉ gồm đúng 03 dấu chấm ('...').",
+                severity="LOW",
+            )
+
     def audit_document(self, text: str) -> Dict[str, Any]:
         """
         Rà soát toàn diện 100% văn bản đã tải lên.
@@ -714,7 +1013,21 @@ class SpellGrammarEngine:
                 )
 
         # -----------------------------------------------------------------
-        # TẦNG 2: RÀ SOÁT CHÍNH TẢ & NGỮ PHÁP HỌC THUẬT TIẾNG ANH (EN)
+        # TẦNG 1B: QUY TẮC VIẾT HOA DANH TỪ RIÊNG & TỔ CHỨC (PHÂN BIỆT HOA/THƯỜNG)
+        # -----------------------------------------------------------------
+        for pattern, replacement, explanation, severity in self.vi_case_sensitive_rules:
+            for match in re.finditer(pattern, text, flags=0):
+                _add_error(
+                    lang="vi",
+                    lang_label="Tiếng Việt",
+                    err_type="Viết hoa danh từ riêng",
+                    error_text=match.group(0),
+                    suggestion=replacement,
+                    m_start=match.start(),
+                    m_end=match.end(),
+                    rule=explanation,
+                    severity=severity
+                )
         # -----------------------------------------------------------------
         for pattern, replacement, explanation, severity in self.en_spelling_pairs:
             for match in re.finditer(pattern, text, flags=re.IGNORECASE | re.UNICODE):
@@ -997,6 +1310,11 @@ class SpellGrammarEngine:
                 severity="LOW"
             )
 
+        # -----------------------------------------------------------------
+        # TẦNG 7: KIỂM TRA NHẤT QUÁN TOÀN VĂN & VI LỖI CHẾ BẢN (v4.4)
+        # -----------------------------------------------------------------
+        self._audit_consistency(text, masked_spans, _add_error)
+
         # Sắp xếp toàn bộ lỗi theo đúng thứ tự xuất hiện từ đầu đến cuối tài liệu
         details.sort(key=lambda d: d.get("char_start", 0))
         for idx, d in enumerate(details):
@@ -1010,13 +1328,17 @@ class SpellGrammarEngine:
         )
         typography_count = sum(
             1 for d in details
-            if d["type"] in ("Thể thức dấu câu", "Thể thức văn bản", "Quy tắc viết hoa")
+            if d["type"] in ("Thể thức dấu câu", "Thể thức văn bản", "Quy tắc viết hoa", "Viết hoa danh từ riêng", "Lỗi quy chuẩn đơn vị")
         )
-        grammar_style_count = max(0, len(details) - spelling_count - typography_count)
+        consistency_count = sum(
+            1 for d in details
+            if d["type"] in ("Lỗi nhất quán chính tả", "Lỗi mã hóa Unicode", "Lỗi nhất quán số liệu", "Lỗi nhất quán dấu ngoặc", "Lỗi đóng mở ngoặc")
+        )
+        grammar_style_count = max(0, len(details) - spelling_count - typography_count - consistency_count)
         total_errors = len(details)
 
         summary_label = (
-            f"Phát hiện {total_errors} điểm nghi vấn (Chính tả: {spelling_count}, Thể thức dấu câu: {typography_count}, Lặp từ/Văn phong: {grammar_style_count})"
+            f"Phát hiện {total_errors} điểm nghi vấn (Chính tả: {spelling_count}, Thể thức: {typography_count}, Nhất quán: {consistency_count}, Văn phong: {grammar_style_count})"
             if total_errors > 0
             else "Chưa phát hiện lỗi chính tả hoặc sai lệch ngữ pháp trong văn bản (100% Đạt chuẩn)."
         )
@@ -1027,6 +1349,7 @@ class SpellGrammarEngine:
             "en_errors_count": en_count,
             "spelling_count": spelling_count,
             "typography_count": typography_count,
+            "consistency_count": consistency_count,
             "grammar_style_count": grammar_style_count,
             "details": details[:250],
             "summary_label": summary_label

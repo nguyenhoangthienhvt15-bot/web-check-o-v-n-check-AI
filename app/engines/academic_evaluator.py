@@ -13,7 +13,7 @@ Trả về điểm thành phần, xếp loại học thuật (A+..D), điểm m�
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 _EMPIRICAL_RE = re.compile(
@@ -27,7 +27,7 @@ _EMPIRICAL_RE = re.compile(
 
 
 class AcademicEvaluationEngine:
-    """Bộ đánh giá học thuật đa tiêu chí minh bạch v4.3."""
+    """Bộ đánh giá học thuật đa tiêu chí minh bạch v4.4."""
 
     def evaluate_document(
         self,
@@ -39,6 +39,7 @@ class AcademicEvaluationEngine:
         sources_audit: Dict[str, Any],
         spell_audit: Dict[str, Any],
         formatting_audit: Dict[str, Any],
+        discourse_audit: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         total_words = max(1, len((text or "").split()))
         content_sents = [s for s in (sentences or []) if not s.get("is_header")]
@@ -72,7 +73,9 @@ class AcademicEvaluationEngine:
         ai_pen = ai_pct * 0.17
         ppl_pen = max(0.0, (55.0 - ppl) * 0.14) if ppl < 55.0 else 0.0
         burst_pen = max(0.0, (0.42 - burst) * 14.0) if burst < 0.42 else 0.0
-        score_auth = round(max(0.0, min(20.0, 20.0 - ai_pen - ppl_pen - burst_pen)), 1)
+        disc_score = float((discourse_audit or {}).get("discourse_ai_score") or 0.0)
+        disc_pen = min(3.0, max(0.0, (disc_score - 40.0) * 0.06)) if disc_score > 40.0 else 0.0
+        score_auth = round(max(0.0, min(20.0, 20.0 - ai_pen - ppl_pen - burst_pen - disc_pen)), 1)
 
         # ------------------------------------------------------------------
         # TRỤC 3: CHIỀU SÂU KHOA HỌC & DẪN CHỨNG THỰC NGHIỆM (20 ĐIỂM)
@@ -153,7 +156,7 @@ class AcademicEvaluationEngine:
                 "max_score": 20,
                 "pct": round(score_auth * 100.0 / 20.0, 1),
                 "status": _dim_status(score_auth, 20),
-                "evidence": f"AI Risk {ai_pct}%, PPL {ppl}, Burstiness {burst}.",
+                "evidence": f"AI Risk {ai_pct}%, PPL {ppl}, Burstiness {burst}" + (f", Diễn ngôn AI {disc_score:.0f}/100." if discourse_audit else "."),
             },
             {
                 "key": "rigor",
@@ -224,6 +227,14 @@ class AcademicEvaluationEngine:
                 "category": "Văn phong",
                 "action": "Biên tập lại các câu bị gắn cờ đỏ/cam bằng dẫn chứng số liệu thực nghiệm cụ thể của nhóm tác giả.",
                 "impact": "Tăng tính xác thực và độ biến thiên nhịp câu.",
+            })
+        if disc_score >= 55.0:
+            weaknesses.append(f"Diễn ngôn toàn bài mang đậm khuôn mẫu AI ({disc_score:.0f}/100 — quán ngữ, cấu trúc hoặc lập luận rập khuôn).")
+            action_plan.append({
+                "priority": "P1",
+                "category": "Diễn ngôn AI",
+                "action": "Loại bỏ các khung liệt kê/Markdown khuôn mẫu và thay thế quán ngữ rào đón bằng dẫn chứng định lượng cụ thể.",
+                "impact": "Giảm rủi ro diễn ngôn AI và nâng độ tin cậy tác giả.",
             })
         total_sp = int((spell_audit or {}).get("total_errors") or 0)
         if total_sp > 0:
