@@ -28,7 +28,7 @@ from app.engines.spell_grammar_engine import spell_grammar_engine
 from app.services.pdf_report_service import compile_vector_pdf
 from app.services.task_manager import async_task_manager
 from app.services.verification_service import verification_service
-from app.utils.extractor import extract_document
+from app.utils.extractor import compute_pdf_annotations, extract_document
 
 logger = logging.getLogger("synapes.scan")
 
@@ -366,6 +366,15 @@ async def process_document_background(task_id: str, filename: str, file_bytes: b
 
             result["tier_used"] = 3
             result["quota_status"] = quota_manager.get_quota_status(client_ip)
+            ext = os.path.splitext(filename.lower())[1].lstrip(".")
+            result["source_format"] = ext
+            if ext == "pdf":
+                result["pdf_annotations"] = await asyncio.to_thread(
+                    compute_pdf_annotations,
+                    file_bytes,
+                    result.get("sentences") or [],
+                    (result.get("spell_grammar_audit") or {}).get("details") or [],
+                )
 
             async_task_manager.update_progress(
                 task_id,
@@ -520,6 +529,15 @@ async def submit_file_scan(request: Request, file: UploadFile = File(...)):
             )
             result["tier_used"] = 3
             result["quota_status"] = quota_manager.get_quota_status(client_ip)
+            ext = os.path.splitext(safe_name.lower())[1].lstrip(".")
+            result["source_format"] = ext
+            if ext == "pdf":
+                result["pdf_annotations"] = await asyncio.to_thread(
+                    compute_pdf_annotations,
+                    file_bytes,
+                    result.get("sentences") or [],
+                    (result.get("spell_grammar_audit") or {}).get("details") or [],
+                )
             return result
     except HTTPException:
         raise
@@ -539,6 +557,7 @@ async def scan_direct_sync(payload: ScanSubmissionRequest, request: Request):
             result = await analyze_document_content_async(payload.content, filename="Van_ban_dan_truc_tiep.txt")
             result["tier_used"] = 3
             result["quota_status"] = quota_manager.get_quota_status(client_ip)
+            result["source_format"] = "paste"
             return result
     except Exception:
         logger.exception("Direct text scan failed")

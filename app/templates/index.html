@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SYNAPES AUDIT v4.1 | Hệ thống Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</title>
+  <title>SYNAPES AUDIT v4.2 | Hệ thống Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</title>
   <link rel="icon" type="image/jpeg" href="/static/img/synapes-logo.jpg">
-  <link rel="stylesheet" href="/static/css/synapes.min.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/synapes.min.css?v=8.0">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,6 +18,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js" defer></script>
 </head>
 
 <body class="theme-light h-screen flex flex-col overflow-hidden relative">
@@ -67,7 +70,7 @@
         <div class="flex flex-col justify-center shrink-0">
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-[13.5px] tracking-tight" id="topbar-brand-title">SYNAPES AUDIT</span>
-            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md apple-surface-sub text-zinc-600 font-mono-num border font-semibold">v4.1</span>
+            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md apple-surface-sub text-zinc-600 font-mono-num border font-semibold">v4.2</span>
           </div>
           <p class="text-[10px] text-zinc-500 leading-tight mt-0.5 hidden 2xl:block">Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</p>
         </div>
@@ -159,11 +162,69 @@
     <div id="mobile-drawer-scrim" onclick="toggleMobileInspector(false)"
       class="lg:hidden fixed inset-0 top-[54px] bg-zinc-950/40 backdrop-blur-xs z-40 hidden"></div>
 
-    <!-- LEFT: ARCHIVAL A4 DOCUMENT VIEWER -->
-    <main id="paper-scroll-viewport" class="flex-1 overflow-y-auto p-3 sm:p-8 flex justify-center relative z-10">
-      <div id="drive-paper-container"
-        style="transform-origin: top center;"
-        class="drive-paper-page tactile-spotlight rounded-[4px] p-6 sm:p-14 min-h-[1040px]">
+    <!-- LEFT: NATIVE DIRECT DOCUMENT VIEWER + ARCHIVAL PAPER WORKBENCH -->
+    <section class="flex-1 flex flex-col overflow-hidden relative z-10">
+
+      <!-- Sticky Native Viewer Overlay Control Bar -->
+      <div id="native-viewer-toolbar"
+        class="hidden native-toolbar shrink-0 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 select-none z-20">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="native-format-pill"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10.5px] font-mono-num font-semibold apple-surface-sub border text-zinc-800 whitespace-nowrap">
+            Văn bản gốc
+          </span>
+          <span id="native-page-counter" class="text-[11px] font-mono-num text-zinc-500 hidden sm:inline whitespace-nowrap"></span>
+        </div>
+
+        <div class="flex items-center gap-1 flex-wrap" id="native-filter-group">
+          <button type="button" data-filter="all" onclick="setAnnotationFilter('all')"
+            class="native-filter-btn is-active px-2 py-1 rounded-md text-[10.5px] font-semibold cursor-pointer flex items-center gap-1">
+            <span>Tất cả</span>
+            <span id="annot-count-all" class="font-mono-num text-[9.5px] opacity-80">0</span>
+          </button>
+          <button type="button" data-filter="ai" onclick="setAnnotationFilter('ai')"
+            class="native-filter-btn px-2 py-1 rounded-md text-[10.5px] font-medium cursor-pointer flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+            <span>AI</span>
+            <span id="annot-count-ai" class="font-mono-num text-[9.5px] opacity-80">0</span>
+          </button>
+          <button type="button" data-filter="plag" onclick="setAnnotationFilter('plag')"
+            class="native-filter-btn px-2 py-1 rounded-md text-[10.5px] font-medium cursor-pointer flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+            <span>Trùng lặp</span>
+            <span id="annot-count-plag" class="font-mono-num text-[9.5px] opacity-80">0</span>
+          </button>
+          <button type="button" data-filter="spell" onclick="setAnnotationFilter('spell')"
+            class="native-filter-btn px-2 py-1 rounded-md text-[10.5px] font-medium cursor-pointer flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+            <span>Chính tả</span>
+            <span id="annot-count-spell" class="font-mono-num text-[9.5px] opacity-80">0</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-toggle-overlays" type="button" onclick="toggleNativeOverlays()"
+            class="apple-btn px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[10.5px] font-semibold text-zinc-700 cursor-pointer whitespace-nowrap">
+            Ẩn đánh dấu
+          </button>
+          <div class="inline-flex items-center border border-zinc-200 rounded-md apple-surface-sub p-0.5 text-[10.5px] font-mono-num">
+            <button type="button" onclick="stepNativeAnnotation(-1)" title="Lỗi trước"
+              class="apple-btn px-1.5 py-0.5 rounded text-zinc-600 hover:text-zinc-900 cursor-pointer">&larr;</button>
+            <span id="annot-stepper-label" class="px-2 text-zinc-700 font-semibold whitespace-nowrap">0 / 0</span>
+            <button type="button" onclick="stepNativeAnnotation(1)" title="Lỗi tiếp theo"
+              class="apple-btn px-1.5 py-0.5 rounded text-zinc-600 hover:text-zinc-900 cursor-pointer">&rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <main id="paper-scroll-viewport" class="flex-1 overflow-y-auto p-3 sm:p-8 flex flex-col items-center relative">
+        <!-- Original PDF / DOCX Native Stage (preserves exact layout, tables, fonts, formulas + live overlay annotations) -->
+        <div id="native-doc-stage" class="hidden w-full flex flex-col items-center gap-6 pb-10"></div>
+
+        <!-- Editorial Fallback Paper Container (Welcome Hero, Direct Paste, TXT, Sentence List & Media Audit) -->
+        <div id="drive-paper-container"
+          style="transform-origin: top center;"
+          class="drive-paper-page tactile-spotlight rounded-[4px] p-6 sm:p-14 min-h-[1040px]">
 
         <div class="paper-scanning-beam" aria-hidden="true"></div>
 
@@ -268,7 +329,8 @@
         </div>
 
       </div>
-    </main>
+      </main>
+    </section>
 
     <!-- RIGHT: APPLE PAGES HAIRLINE INSPECTOR SIDEBAR -->
     <aside id="inspector-sidebar" class="apple-sidebar w-[396px] shrink-0 flex flex-col overflow-hidden">
@@ -294,7 +356,7 @@
         <!-- Collapsible Compact Metric Guide Popover -->
         <div id="metric-guide-panel" class="hidden p-3 rounded-xl apple-surface-sub border text-[10.5px] space-y-2 leading-relaxed">
           <div class="flex items-center justify-between font-bold text-zinc-900">
-            <span>Thang chuẩn định lượng (v4.1)</span>
+            <span>Thang chuẩn định lượng (v4.2)</span>
             <button type="button" onclick="toggleMetricGuide()" class="text-zinc-400 hover:text-zinc-700 cursor-pointer">&times;</button>
           </div>
           <p class="text-zinc-600">
@@ -610,7 +672,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold tracking-tight">Phân tích Tài liệu Học thuật</h3>
-            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.1 • Miễn phí 100% toàn bộ tính năng</p>
+            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.2 • Miễn phí 100% toàn bộ tính năng</p>
           </div>
         </div>
         <button type="button" onclick="hideUploadModal()"
@@ -753,7 +815,9 @@
     </div>
   </div>
 
-  <script src="/static/js/synapes.bundle.min.js?v=7.0.0" defer></script>
+  <div id="native-hover-popover" class="hidden fixed z-[105] max-w-xs p-3 rounded-xl shadow-xl border border-zinc-200 bg-white text-zinc-900 text-xs pointer-events-auto"></div>
+
+  <script src="/static/js/synapes.bundle.min.js?v=8.0.0" defer></script>
 </body>
 
 </html>

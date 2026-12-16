@@ -98,7 +98,7 @@ def run_startup_self_test():
 @app.head("/health")
 @app.head("/healthz")
 def health_check():
-    return {"status": "ok", "version": "4.1"}
+    return {"status": "ok", "version": "4.2"}
 
 
 if __name__ == "__main__":

@@ -408,3 +408,187 @@ def extract_document(filename: str, file_bytes: bytes) -> Tuple[str, str, Dict[s
 
     else:
         raise ValueError(f"Định dạng .{ext} không được hỗ trợ. Vui lòng tải file .docx, .pdf hoặc .txt.")
+
+
+def _normalize_fitz_rects(rects: List[Any], page_w: float, page_h: float) -> List[List[float]]:
+    """Chuẩn hóa danh sách fitz.Rect theo tỷ lệ [x, y, w, h] trong [0..1] và gộp các đoạn cùng dòng."""
+    if page_w <= 0 or page_h <= 0 or not rects:
+        return []
+
+    raw: List[List[float]] = []
+    for r in rects:
+        x0 = max(0.0, float(r.x0))
+        y0 = max(0.0, float(r.y0))
+        x1 = min(page_w, float(r.x1))
+        y1 = min(page_h, float(r.y1))
+        if x1 - x0 < 1.5 or y1 - y0 < 1.5:
+            continue
+        raw.append([x0, y0, x1, y1])
+
+    if not raw:
+        return []
+
+    raw.sort(key=lambda b: (round(b[1], 1), b[0]))
+    merged: List[List[float]] = [raw[0][:]]
+    for cur in raw[1:]:
+        prev = merged[-1]
+        h_min = max(1.0, min(prev[3] - prev[1], cur[3] - cur[1]))
+        y_overlap = min(prev[3], cur[3]) - max(prev[1], cur[1])
+        if y_overlap > h_min * 0.5 and cur[0] <= prev[2] + 6.0 and cur[0] >= prev[0] - 4.0:
+            prev[0] = min(prev[0], cur[0])
+            prev[1] = min(prev[1], cur[1])
+            prev[2] = max(prev[2], cur[2])
+            prev[3] = max(prev[3], cur[3])
+        else:
+            merged.append(cur[:])
+
+    return [
+        [
+            round(b[0] / page_w, 5),
+            round(b[1] / page_h, 5),
+            round((b[2] - b[0]) / page_w, 5),
+            round((b[3] - b[1]) / page_h, 5),
+        ]
+        for b in merged[:24]
+    ]
+
+
+def compute_pdf_annotations(
+    file_bytes: bytes,
+    sentences: List[Dict[str, Any]],
+    spell_details: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Định vị tọa độ thực [x, y, w, h] của câu nghi vấn và lỗi chính tả trực tiếp trên trang PDF gốc."""
+    if not _HAS_FITZ or not file_bytes:
+        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": []}
+
+    pages_meta: List[Dict[str, Any]] = []
+    sentence_rects: List[Dict[str, Any]] = []
+    spell_rects: List[Dict[str, Any]] = []
+
+    try:
+        doc = fitz.open(stream=file_bytes, filetype="pdf")
+    except Exception:
+        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": []}
+
+    try:
+        max_pages = min(doc.page_count, 120)
+        page_objs = []
+        for idx in range(max_pages):
+            page = doc[idx]
+            page_objs.append(page)
+            pages_meta.append({
+                "page": idx + 1,
+                "width": round(float(page.rect.width), 2),
+                "height": round(float(page.rect.height), 2),
+            })
+
+        flagged = [
+            s for s in (sentences or [])
+            if isinstance(s, dict)
+            and not s.get("is_header")
+            and s.get("risk_level") in ("high_ai", "medium_ai", "plagiarism", "semantic_paraphrase", "rebutted")
+        ][:180]
+
+        for s in flagged:
+            clean = re.sub(r"\s+", " ", str(s.get("text") or "")).strip()
+            if len(clean) < 12:
+                continue
+
+            snippet = clean[:140]
+            best_page_idx = -1
+            best_rects: List[Any] = []
+
+            for p_idx, page in enumerate(page_objs):
+                hits = page.search_for(snippet)
+                if hits:
+                    best_page_idx = p_idx
+                    best_rects = hits
+                    break
+
+            if best_page_idx < 0:
+                words = clean.split()
+                phrases: List[str] = []
+                if len(words) >= 6:
+                    step = max(5, len(words) // 4)
+                    for i in range(0, len(words), step):
+                        chunk = " ".join(words[i:i + 7])
+                        if len(chunk) >= 12:
+                            phrases.append(chunk)
+                        if len(phrases) >= 4:
+                            break
+                elif len(clean) >= 12:
+                    phrases.append(clean)
+
+                best_score = 0
+                for p_idx, page in enumerate(page_objs):
+                    matched_hits: List[Any] = []
+                    phrase_hits = 0
+                    for ph in phrases:
+                        res = page.search_for(ph)
+                        if res:
+                            phrase_hits += 1
+                            matched_hits.extend(res)
+                    if phrase_hits > best_score:
+                        best_score = phrase_hits
+                        best_page_idx = p_idx
+                        best_rects = matched_hits
+
+            if best_page_idx >= 0 and best_rects:
+                pw = float(page_objs[best_page_idx].rect.width)
+                ph = float(page_objs[best_page_idx].rect.height)
+                norm = _normalize_fitz_rects(best_rects, pw, ph)
+                if norm:
+                    diags = s.get("diagnostics") or []
+                    sentence_rects.append({
+                        "page": best_page_idx + 1,
+                        "sentence_id": s.get("id"),
+                        "risk_level": s.get("risk_level"),
+                        "ai_confidence": s.get("ai_confidence", 0),
+                        "summary": str(diags[0])[:140] if diags else "",
+                        "rects": norm,
+                    })
+
+        seen_spell_words: Dict[str, int] = {}
+        for d in (spell_details or [])[:120]:
+            if not isinstance(d, dict):
+                continue
+            err_word = re.sub(r"\s+", " ", str(d.get("error_text") or "")).strip()
+            if len(err_word) < 2:
+                continue
+            key_low = err_word.lower()
+            if seen_spell_words.get(key_low, 0) >= 3:
+                continue
+
+            found_count = seen_spell_words.get(key_low, 0)
+            for p_idx, page in enumerate(page_objs):
+                hits = page.search_for(err_word)
+                if not hits:
+                    continue
+                pw = float(page.rect.width)
+                ph = float(page.rect.height)
+                norm = _normalize_fitz_rects(hits, pw, ph)
+                for nr in norm:
+                    if found_count >= 3:
+                        break
+                    spell_rects.append({
+                        "page": p_idx + 1,
+                        "error_text": err_word,
+                        "suggestion": str(d.get("suggestion") or ""),
+                        "rule": str(d.get("rule") or ""),
+                        "lang_label": str(d.get("lang_label") or "VI/EN"),
+                        "rects": [nr],
+                    })
+                    found_count += 1
+                if found_count >= 3:
+                    break
+            seen_spell_words[key_low] = found_count
+
+        return {
+            "page_count": doc.page_count,
+            "pages": pages_meta,
+            "sentence_rects": sentence_rects,
+            "spell_rects": spell_rects,
+        }
+    finally:
+        doc.close()
