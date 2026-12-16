@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SYNAPES AUDIT v4.0 | Hệ thống Phân tích Toàn vẹn Học thuật & Đối soát Nguồn</title>
+  <title>SYNAPES AUDIT v4.1 | Hệ thống Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</title>
   <link rel="icon" type="image/jpeg" href="/static/img/synapes-logo.jpg">
-  <link rel="stylesheet" href="/static/css/synapes.min.css?v=6.0">
+  <link rel="stylesheet" href="/static/css/synapes.min.css?v=7.0">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,6 @@
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <!-- Chart.js & KaTeX (defer để không chặn First Paint) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" defer></script>
@@ -57,18 +56,18 @@
     </div>
   </div>
 
-  <!-- ================= TOPBAR (APPLE FROSTED GLASS) ================= -->
+  <!-- ================= TOPBAR (APPLE FROSTED ARCHIVAL GLASS) ================= -->
   <header class="apple-header h-[54px] min-h-[54px] max-h-[54px] shrink-0 flex items-center justify-between px-3 sm:px-5 z-30 select-none gap-2">
     <!-- Left: Brand Identity -->
     <div class="flex items-center gap-2.5 shrink min-w-0">
       <div class="flex items-center gap-2.5 shrink-0">
-        <div class="h-8 w-8 rounded-lg bg-white p-0.5 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+        <div class="h-8 w-8 rounded-lg bg-white p-0.5 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden">
           <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo" class="h-full w-full object-contain rounded-[5px] select-none" />
         </div>
         <div class="flex flex-col justify-center shrink-0">
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-[13.5px] tracking-tight" id="topbar-brand-title">SYNAPES AUDIT</span>
-            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-600 font-mono-num border border-zinc-200 font-semibold">v4.0</span>
+            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md apple-surface-sub text-zinc-600 font-mono-num border font-semibold">v4.1</span>
           </div>
           <p class="text-[10px] text-zinc-500 leading-tight mt-0.5 hidden 2xl:block">Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</p>
         </div>
@@ -114,7 +113,7 @@
         <button type="button" onclick="adjustZoom(10)" class="apple-btn px-2 py-0.5 rounded font-semibold text-zinc-500 hover:text-zinc-900 cursor-pointer">+</button>
       </div>
 
-      <!-- Theme Toggle (Light Studio / Soft Dark Studio) -->
+      <!-- Theme Toggle -->
       <button id="btn-theme-toggle" type="button" onclick="toggleThemeMode()" title="Chuyển chế độ Sáng / Tối"
         class="apple-btn w-8 h-8 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-zinc-600 hover:text-zinc-900 cursor-pointer shrink-0">
         <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
@@ -128,18 +127,19 @@
         <span id="header-quota-text">Miễn phí 100%</span>
       </div>
 
-      <!-- Vector PDF Download -->
-      <button id="btn-download-pdf" type="button" onclick="downloadOfficialTimesNewRomanReportPDF()"
-        class="apple-btn px-2.5 sm:px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-semibold text-[11.5px] shadow-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+      <!-- Vector PDF Export -->
+      <button id="btn-download-pdf" type="button" onclick="downloadOfficialTimesNewRomanReportPDF(this)"
+        class="apple-btn px-2.5 sm:px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-semibold text-[11.5px] flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         <span class="hidden sm:inline">Báo cáo PDF</span>
       </button>
 
       <!-- Upload / Paste Primary CTA -->
       <button type="button" onclick="showUploadModal()" id="btn-upload-cta"
-        class="apple-btn px-3 sm:px-3.5 py-1.5 rounded-lg bg-zinc-900 text-white font-semibold text-[11.5px] shadow-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+        class="apple-btn px-3 sm:px-3.5 py-1.5 rounded-lg bg-zinc-900 text-white font-semibold text-[11.5px] flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
         <span>Phân tích</span>
+        <span class="hidden xl:inline kbd-cap">^U</span>
       </button>
 
       <!-- Mobile Inspector Drawer Trigger -->
@@ -148,58 +148,107 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/></svg>
       </button>
     </div>
+
+    <div id="reading-progress-bar" class="reading-progress-bar"></div>
   </header>
 
-  <!-- ================= MAIN WORKSPACE (VIEWER + APPLE INSPECTOR) ================= -->
+  <!-- ================= MAIN WORKSPACE (EDITORIAL PAPER DESK + INSPECTOR) ================= -->
   <div class="flex-1 flex overflow-hidden relative studio-grid-bg">
 
     <!-- Backdrop scrim cho Mobile Inspector -->
     <div id="mobile-drawer-scrim" onclick="toggleMobileInspector(false)"
       class="lg:hidden fixed inset-0 top-[54px] bg-zinc-950/40 backdrop-blur-xs z-40 hidden"></div>
 
-    <!-- LEFT: APPLE PAGES A4 DOCUMENT VIEWER -->
-    <main class="flex-1 overflow-y-auto p-3 sm:p-8 flex justify-center relative z-10">
+    <!-- LEFT: ARCHIVAL A4 DOCUMENT VIEWER -->
+    <main id="paper-scroll-viewport" class="flex-1 overflow-y-auto p-3 sm:p-8 flex justify-center relative z-10">
       <div id="drive-paper-container"
         style="transform-origin: top center;"
-        class="drive-paper-page rounded-[6px] p-6 sm:p-14 min-h-[1040px]">
+        class="drive-paper-page tactile-spotlight rounded-[4px] p-6 sm:p-14 min-h-[1040px]">
 
-        <!-- Document Header Meta -->
-        <div class="border-b border-zinc-200 pb-3.5 mb-7 flex items-center justify-between font-times text-xs text-zinc-500 gap-2">
-          <div>
-            <span class="font-bold text-zinc-800 uppercase tracking-wide">BẢN TRÌNH ĐỌC TÀI LIỆU HỌC THUẬT</span>
-            <div id="paper-doc-sub" class="text-[11px] text-zinc-400 mt-0.5">Chuẩn chế bản Times New Roman • Bố cục A4</div>
+        <div class="paper-scanning-beam" aria-hidden="true"></div>
+
+        <!-- Archival Masthead Header -->
+        <div class="paper-top-rule py-2.5 mb-7 flex items-center justify-between text-[11px] text-zinc-500 gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="font-mono-num uppercase tracking-[0.12em] font-semibold text-zinc-900">SYNAPES EDITORIAL FOLIO</span>
+            <span class="text-zinc-300 hidden sm:inline">/</span>
+            <span id="paper-doc-sub" class="text-[11px] text-zinc-500 truncate hidden sm:inline font-times">Chuẩn chế bản Times New Roman • Khổ giấy A4</span>
           </div>
           <div id="paper-date-time" class="font-mono-num text-[11px] text-zinc-500 shrink-0">--/--/2026</div>
         </div>
 
-        <!-- View 1: Rich Content + Initial Greeting -->
+        <!-- View 1: Rich Content + Archival Greeting & Hero Workbench -->
         <div id="paper-rich-content" class="font-times text-base leading-relaxed space-y-4 text-justify">
-          <div class="text-center py-8 sm:py-12 font-sans max-w-xl mx-auto">
+          <div class="py-4 sm:py-8 font-sans max-w-2xl mx-auto space-y-8">
+
             <!-- Thông điệp đánh máy Times New Roman sau hiệu ứng mở đầu -->
-            <div id="synapes-typewriter-box" class="border-y border-zinc-200 py-6 mb-8 px-3 text-center">
-              <p id="tw-line-1" class="font-times text-[17px] leading-relaxed text-zinc-900 min-h-[3.2rem]"></p>
+            <div id="synapes-typewriter-box" class="editorial-enter editorial-delay-1 border-y border-zinc-200 py-6 px-4 text-center">
+              <p class="text-[10px] font-mono-num uppercase tracking-[0.18em] text-zinc-400 mb-3">Thư ngỏ từ dự án</p>
+              <p id="tw-line-1" class="font-times text-[17.5px] leading-[1.7] text-zinc-900 min-h-[3.4rem]"></p>
               <p id="tw-line-2" class="font-times text-[15px] italic font-semibold text-zinc-700 mt-3 min-h-[1.5rem]"></p>
             </div>
 
-            <div class="w-12 h-12 rounded-2xl apple-surface-sub border flex items-center justify-center mx-auto mb-4 text-zinc-500">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            <!-- Editorial Display Headline -->
+            <div class="editorial-enter editorial-delay-2 text-center space-y-2.5 px-2">
+              <h1 class="font-editorial text-[34px] sm:text-[42px] leading-[1.08] text-zinc-900 font-normal">
+                Kiểm định Tính toàn vẹn Học thuật
+              </h1>
+              <p class="text-[13px] text-zinc-500 max-w-lg mx-auto leading-relaxed">
+                Phân tích độc lập hai trục: đối soát ngữ liệu mở (<span class="font-mono-num text-zinc-700">OpenAlex · CrossRef · arXiv · Wikipedia</span>) và chẩn đoán hành văn ngôn ngữ <span class="font-mono-num text-zinc-700">VI–EN</span>.
+              </p>
             </div>
-            <p class="text-sm font-semibold text-zinc-900 tracking-tight">Sẵn sàng phân tích tài liệu học thuật</p>
-            <p class="text-xs mt-1.5 text-zinc-500 mb-6 leading-relaxed max-w-md mx-auto">
-              Hỗ trợ tải tệp <span class="font-mono-num">.docx</span> / <span class="font-mono-num">.pdf</span> hoặc dán văn bản trực tiếp. Đối soát nguồn mở (OpenAlex, CrossRef, arXiv, Wikipedia), kiểm chứng DOI, rà soát chính tả VI–EN và phân tích Stylometry hoàn toàn miễn phí 100%.
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-2.5">
-              <button type="button" onclick="showUploadModal('file')"
-                class="apple-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white font-semibold text-xs shadow-xs cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                <span>Chọn tệp tài liệu</span>
-              </button>
-              <button type="button" onclick="showUploadModal('paste')"
-                class="apple-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-semibold text-xs shadow-xs cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                <span>Dán văn bản trực tiếp</span>
-              </button>
+
+            <!-- Direct Interactive Dropzone right on the A4 Paper -->
+            <div id="hero-dropzone"
+              ondragover="handleHeroDrag(event, true)"
+              ondragleave="handleHeroDrag(event, false)"
+              ondrop="handleHeroDrop(event)"
+              class="editorial-enter editorial-delay-3 border border-dashed border-zinc-300 hover:border-zinc-800 rounded-xl p-6 sm:p-8 text-center apple-surface-sub transition-colors space-y-4">
+              <div class="flex flex-col items-center gap-2">
+                <div class="w-10 h-10 rounded-full border border-zinc-300 bg-white flex items-center justify-center text-zinc-700">
+                  <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                </div>
+                <p class="text-[13.5px] font-semibold text-zinc-900 tracking-tight">Kéo thả tệp trực tiếp vào trang giấy hoặc chọn chế độ nhập</p>
+                <p class="text-[11.5px] text-zinc-500">Hỗ trợ <span class="font-mono-num">.docx</span> (giữ công thức Word OMML), <span class="font-mono-num">.pdf</span> (hỗ trợ 2 cột IEEE) và <span class="font-mono-num">.txt</span> tối đa 20MB.</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button type="button" onclick="showUploadModal('file')"
+                  class="apple-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white font-semibold text-xs cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  <span>Chọn tệp tài liệu</span>
+                </button>
+                <button type="button" onclick="showUploadModal('paste')"
+                  class="apple-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-semibold text-xs cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                  <span>Dán văn bản trực tiếp</span>
+                </button>
+              </div>
             </div>
+
+            <!-- Monochrome Editorial Specification Strip (No Bento Clutter) -->
+            <div class="editorial-enter editorial-delay-4 grid grid-cols-2 sm:grid-cols-4 border-t border-zinc-200 pt-5 gap-4 text-left">
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono-num text-zinc-400">01 / STYLOMETRY</span>
+                <p class="text-[11.5px] font-semibold text-zinc-900">PPL &amp; Burstiness</p>
+                <p class="text-[10.5px] text-zinc-500 leading-snug">Miễn trừ công thức Toán &amp; mã giả CLRS.</p>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono-num text-zinc-400">02 / SIMILARITY</span>
+                <p class="text-[11.5px] font-semibold text-zinc-900">Trùng thô &amp; Hiệu chỉnh</p>
+                <p class="text-[10.5px] text-zinc-500 leading-snug">Tự động trừ trích dẫn ngoặc kép hợp lệ.</p>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono-num text-zinc-400">03 / CITATIONS</span>
+                <p class="text-[11.5px] font-semibold text-zinc-900">Thẩm tra DOI thực</p>
+                <p class="text-[10.5px] text-zinc-500 leading-snug">Kiểm chứng chéo trực tiếp qua CrossRef.</p>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono-num text-zinc-400">04 / VECTOR PDF</span>
+                <p class="text-[11.5px] font-semibold text-zinc-900">Biên bản Typst A4</p>
+                <p class="text-[10.5px] text-zinc-500 leading-snug">Xuất chữ vector kèm QR HMAC-SHA256.</p>
+              </div>
+            </div>
+
           </div>
         </div>
 
@@ -221,15 +270,15 @@
       </div>
     </main>
 
-    <!-- RIGHT: APPLE PAGES 3-TAB INSPECTOR SIDEBAR -->
+    <!-- RIGHT: APPLE PAGES HAIRLINE INSPECTOR SIDEBAR -->
     <aside id="inspector-sidebar" class="apple-sidebar w-[396px] shrink-0 flex flex-col overflow-hidden">
 
       <!-- Inspector Top Header & 3-Tab Segmented Switcher -->
-      <div class="px-3.5 pt-3 pb-2.5 border-b border-zinc-200 space-y-2.5 shrink-0">
+      <div class="px-4 pt-3.5 pb-3 border-b border-zinc-200 space-y-2.5 shrink-0">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="w-1.5 h-3.5 rounded-xs bg-zinc-900 inline-block"></span>
-            <span class="text-[11px] font-bold uppercase tracking-[0.06em]">PHÂN TÍCH CHI TIẾT</span>
+            <span class="text-[10.5px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-700">PHÂN TÍCH CHI TIẾT</span>
           </div>
           <div class="flex items-center gap-1.5">
             <span id="side-verdict-badge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full apple-surface-sub border text-zinc-700">
@@ -245,7 +294,7 @@
         <!-- Collapsible Compact Metric Guide Popover -->
         <div id="metric-guide-panel" class="hidden p-3 rounded-xl apple-surface-sub border text-[10.5px] space-y-2 leading-relaxed">
           <div class="flex items-center justify-between font-bold text-zinc-900">
-            <span>Thang chuẩn định lượng (v4.0)</span>
+            <span>Thang chuẩn định lượng (v4.1)</span>
             <button type="button" onclick="toggleMetricGuide()" class="text-zinc-400 hover:text-zinc-700 cursor-pointer">&times;</button>
           </div>
           <p class="text-zinc-600">
@@ -274,49 +323,49 @@
         </div>
       </div>
 
-      <!-- Scrollable Tab Panes Container -->
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+      <!-- Scrollable Airy Hairline-Divided Panes -->
+      <div class="flex-1 overflow-y-auto">
 
         <!-- ================= TAB 1: TỔNG QUAN ================= -->
-        <div id="inspector-pane-overview" class="inspector-pane space-y-3">
+        <div id="inspector-pane-overview" class="inspector-pane">
 
           <!-- Two Independent Activity Rings Summary -->
-          <div class="pm-card p-3.5 rounded-xl space-y-3">
+          <div class="inspector-section space-y-3.5">
             <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">HAI TRỤC PHÂN TÍCH ĐỘC LẬP</span>
-              <span class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num text-zinc-600">Live APIs + Stylometry</span>
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">HAI TRỤC PHÂN TÍCH ĐỘC LẬP</span>
+              <span class="text-[9.5px] font-mono-num text-zinc-500">Live APIs + Stylometry</span>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <!-- Ring 1: Net Similarity -->
-              <div class="p-2.5 rounded-xl apple-surface-sub border flex flex-col items-center text-center">
+              <div class="py-3 px-2 rounded-xl apple-surface-sub border flex flex-col items-center text-center">
                 <div class="relative w-16 h-16 flex items-center justify-center">
                   <svg class="w-16 h-16" viewBox="0 0 64 64">
-                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(161,161,170,0.22)" stroke-width="5" />
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(120,117,110,0.18)" stroke-width="4.5" />
                     <circle id="ring-sim-circle" class="activity-ring-progress" cx="32" cy="32" r="26" fill="none"
-                      stroke="#2563EB" stroke-width="5" stroke-linecap="round"
+                      stroke="#1D4ED8" stroke-width="4.5" stroke-linecap="round"
                       stroke-dasharray="163.36" stroke-dashoffset="163.36" />
                   </svg>
-                  <span id="stat-net-sim" class="absolute text-sm font-bold font-mono-num text-blue-600">0%</span>
+                  <span id="stat-net-sim" class="absolute text-sm font-bold font-mono-num text-blue-700">0%</span>
                 </div>
-                <p class="text-[10.5px] font-semibold mt-1">Trùng lặp (Net)</p>
+                <p class="text-[11px] font-semibold mt-1.5">Trùng lặp (Net)</p>
                 <p class="text-[9.5px] text-zinc-500 font-mono-num mt-0.5">
                   Thô: <span id="stat-raw-sim">0%</span> • Đ.nguồn: <span id="stat-highest-source">0%</span>
                 </p>
               </div>
 
               <!-- Ring 2: AI Risk -->
-              <div class="p-2.5 rounded-xl apple-surface-sub border flex flex-col items-center text-center">
+              <div class="py-3 px-2 rounded-xl apple-surface-sub border flex flex-col items-center text-center">
                 <div class="relative w-16 h-16 flex items-center justify-center">
                   <svg class="w-16 h-16" viewBox="0 0 64 64">
-                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(161,161,170,0.22)" stroke-width="5" />
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(120,117,110,0.18)" stroke-width="4.5" />
                     <circle id="ring-ai-circle" class="activity-ring-progress" cx="32" cy="32" r="26" fill="none"
-                      stroke="#E11D48" stroke-width="5" stroke-linecap="round"
+                      stroke="#BE123C" stroke-width="4.5" stroke-linecap="round"
                       stroke-dasharray="163.36" stroke-dashoffset="163.36" />
                   </svg>
-                  <span id="stat-ai-pct" class="absolute text-sm font-bold font-mono-num text-rose-600">0%</span>
+                  <span id="stat-ai-pct" class="absolute text-sm font-bold font-mono-num text-rose-700">0%</span>
                 </div>
-                <p class="text-[10.5px] font-semibold mt-1">Nguy cơ AI</p>
+                <p class="text-[11px] font-semibold mt-1.5">Nguy cơ AI</p>
                 <p id="stat-ai-ratio" class="text-[9.5px] text-zinc-500 font-mono-num mt-0.5">0/0 câu</p>
               </div>
             </div>
@@ -336,16 +385,16 @@
               </div>
             </div>
 
-            <p id="stat-plag-note" class="text-[10px] text-zinc-500 leading-tight text-center">
+            <p id="stat-plag-note" class="text-[10.5px] text-zinc-500 leading-relaxed">
               Đối soát trực tuyến OpenAlex, CrossRef, arXiv &amp; Wikipedia; tự động trừ trích dẫn ngoặc kép &amp; Danh mục tham khảo.
             </p>
           </div>
 
           <!-- Stylometry Details & Charts -->
-          <div class="pm-card p-3.5 rounded-xl space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">PHÂN TÍCH HÀNH VĂN &amp; BIỂU ĐỒ</span>
-              <span id="stat-model-family-pill" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold text-zinc-700">Chờ dữ liệu</span>
+          <div class="inspector-section space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">HÀNH VĂN &amp; BIỂU ĐỒ</span>
+              <span id="stat-model-family-pill" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold text-zinc-700 truncate max-w-[190px]">Chờ dữ liệu</span>
             </div>
 
             <div id="stat-consistency-box" class="p-2.5 rounded-lg border border-zinc-200 apple-surface-sub text-xs font-times leading-relaxed">
@@ -383,10 +432,10 @@
         </div>
 
         <!-- ================= TAB 2: CHI TIẾT CÂU & GIẢI TRÌNH ================= -->
-        <div id="inspector-pane-sentence" class="inspector-pane space-y-3 hidden">
-          <div class="pm-card p-3.5 rounded-xl space-y-3">
+        <div id="inspector-pane-sentence" class="inspector-pane hidden">
+          <div class="inspector-section space-y-3.5">
             <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">PHÂN TÍCH TỪNG CÂU</span>
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">PHÂN TÍCH TỪNG CÂU</span>
               <span id="active-sent-id" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold">Câu #--</span>
             </div>
 
@@ -399,7 +448,7 @@
                 <span class="text-zinc-500 text-[11px]">Mức độ ghi nhận:</span>
                 <span id="active-sent-score" class="font-bold font-mono-num">--</span>
               </div>
-              <div class="space-y-1 pt-1 border-t border-zinc-200">
+              <div class="space-y-1 pt-2 border-t border-zinc-200">
                 <span class="font-semibold block text-[11px]">Lý do phân tích:</span>
                 <ul id="active-sent-diags" class="list-disc list-inside space-y-1 text-[11px] text-zinc-600 font-times">
                   <li>Chưa chọn câu</li>
@@ -407,7 +456,7 @@
               </div>
             </div>
 
-            <div id="rewrite-box" class="pt-2 border-t border-zinc-200 space-y-1.5 hidden">
+            <div id="rewrite-box" class="pt-3 border-t border-zinc-200 space-y-1.5 hidden">
               <div class="flex items-center justify-between">
                 <strong class="text-emerald-700 text-[11px] font-semibold">Đề xuất biên tập &amp; Khuyến nghị:</strong>
                 <button id="btn-copy-rewrite" type="button" onclick="copyRewriteText()"
@@ -418,9 +467,9 @@
             </div>
 
             <!-- Giải trình học thuật lưu SQLite -->
-            <div id="rebuttal-box" class="pt-2.5 border-t border-zinc-200 space-y-2">
+            <div id="rebuttal-box" class="pt-3 border-t border-zinc-200 space-y-2.5">
               <div class="flex items-center justify-between">
-                <span class="text-[10.5px] font-bold uppercase tracking-wider text-zinc-600">Giải trình Tác giả (Lưu hồ sơ):</span>
+                <span class="text-[10px] font-mono-num font-bold uppercase tracking-wider text-zinc-600">Giải trình Tác giả (Lưu hồ sơ)</span>
                 <span id="rebuttal-status-pill" class="text-[9.5px] font-semibold px-2 py-0.5 rounded-md apple-surface-sub border text-zinc-600">Chưa giải trình</span>
               </div>
               <select id="rebuttal-reason-select"
@@ -435,7 +484,7 @@
                 class="w-full text-[11px] apple-surface-sub border border-zinc-300 rounded-lg p-2 font-sans focus:outline-none resize-none"></textarea>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="submitAcademicRebuttal()"
-                  class="apple-btn flex-1 text-[11px] font-semibold py-1.5 px-3 bg-zinc-900 text-white rounded-lg shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  class="apple-btn flex-1 text-[11px] font-semibold py-1.5 px-3 bg-zinc-900 text-white rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
                   <span>Lưu giải trình</span>
                 </button>
                 <button type="button" onclick="clearAcademicRebuttal()" id="btn-clear-rebuttal"
@@ -448,12 +497,12 @@
         </div>
 
         <!-- ================= TAB 3: NGUỒN TRÍCH DẪN & CHÍNH TẢ ================= -->
-        <div id="inspector-pane-sources" class="inspector-pane space-y-3 hidden">
+        <div id="inspector-pane-sources" class="inspector-pane hidden">
 
           <!-- Citation & Live DOI Integrity -->
-          <div class="pm-card p-3.5 rounded-xl space-y-2.5">
+          <div class="inspector-section space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">LIÊM CHÍNH TRÍCH DẪN &amp; DOI</span>
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">LIÊM CHÍNH TRÍCH DẪN &amp; DOI</span>
               <span id="stat-cmr-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-num">Chờ đối soát</span>
             </div>
             <p id="cit-verdict-note" class="text-[11px] text-zinc-600 leading-relaxed">
@@ -462,53 +511,55 @@
             <ul id="cit-hallucination-list" class="space-y-1 text-[10.5px] text-rose-700 hidden"></ul>
           </div>
 
-          <!-- Source Verification (3 Types - Honest Real Data) -->
-          <div class="pm-card p-3.5 rounded-xl space-y-2.5">
+          <!-- Source Verification (3 Types - Hairline Rows) -->
+          <div class="inspector-section space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">THẨM TRA NGUỒN TRÍCH DẪN</span>
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">THẨM TRA NGUỒN TRÍCH DẪN</span>
               <span id="badge-total-sources" class="text-[9.5px] px-2 py-0.5 rounded-md apple-surface-sub border font-mono-num font-semibold">0 mục</span>
             </div>
 
-            <div class="p-2.5 rounded-lg apple-surface-sub border space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold">1. Nguồn / Trích dẫn cần kiểm chứng</span>
-                <span id="badge-sources-type1" class="text-[9.5px] px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200 font-mono-num font-semibold">0</span>
+            <div class="divide-y divide-zinc-200 border border-zinc-200 rounded-xl apple-surface-sub overflow-hidden">
+              <div class="p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold">1. Nguồn / Trích dẫn cần kiểm chứng</span>
+                  <span id="badge-sources-type1" class="text-[9.5px] px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200 font-mono-num font-semibold">0</span>
+                </div>
+                <p class="text-[10px] text-zinc-500 leading-snug">Chỉ hiển thị URL diễn đàn/mạng xã hội thực sự có trong bài hoặc DOI 404.</p>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="previewSourceReportPDF('type1', this)" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
+                  <button type="button" onclick="downloadSourceReportPDF('type1', this)" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+                </div>
               </div>
-              <p class="text-[10px] text-zinc-500 leading-snug">Chỉ hiển thị URL diễn đàn/mạng xã hội thực sự có trong bài hoặc DOI 404.</p>
-              <div class="flex gap-1.5 pt-1">
-                <button type="button" onclick="previewSourceReportPDF('type1')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
-                <button type="button" onclick="downloadSourceReportPDF('type1')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
-              </div>
-            </div>
 
-            <div class="p-2.5 rounded-lg apple-surface-sub border space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold">2. DOI xác thực &amp; Gợi ý khoa học</span>
-                <span id="badge-sources-type2" class="text-[9.5px] px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200 font-mono-num font-semibold">0</span>
+              <div class="p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold">2. DOI xác thực &amp; Gợi ý khoa học</span>
+                  <span id="badge-sources-type2" class="text-[9.5px] px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200 font-mono-num font-semibold">0</span>
+                </div>
+                <p class="text-[10px] text-zinc-500 leading-snug">DOI trong bài đã xác thực CrossRef + tài liệu gợi ý từ OpenAlex.</p>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="previewSourceReportPDF('type2', this)" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
+                  <button type="button" onclick="downloadSourceReportPDF('type2', this)" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+                </div>
               </div>
-              <p class="text-[10px] text-zinc-500 leading-snug">DOI trong bài đã xác thực CrossRef + tài liệu gợi ý từ OpenAlex.</p>
-              <div class="flex gap-1.5 pt-1">
-                <button type="button" onclick="previewSourceReportPDF('type2')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
-                <button type="button" onclick="downloadSourceReportPDF('type2')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
-              </div>
-            </div>
 
-            <div class="p-2.5 rounded-lg apple-surface-sub border space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold">3. Ma trận tổng hợp nguồn</span>
-                <span id="badge-sources-type3" class="text-[9.5px] px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md border border-blue-200 font-mono-num font-semibold">0</span>
-              </div>
-              <div class="flex gap-1.5 pt-1">
-                <button type="button" onclick="previewSourceReportPDF('type3')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
-                <button type="button" onclick="downloadSourceReportPDF('type3')" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+              <div class="p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold">3. Ma trận tổng hợp nguồn</span>
+                  <span id="badge-sources-type3" class="text-[9.5px] px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md border border-blue-200 font-mono-num font-semibold">0</span>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="previewSourceReportPDF('type3', this)" class="apple-btn flex-1 py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-[10px] font-semibold cursor-pointer">Xem PDF</button>
+                  <button type="button" onclick="downloadSourceReportPDF('type3', this)" class="apple-btn flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Spell & Grammar Audit -->
-          <div class="pm-card p-3.5 rounded-xl space-y-2.5">
+          <div class="inspector-section space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-bold uppercase tracking-[0.05em] text-zinc-500">CHÍNH TẢ &amp; NGỮ PHÁP (VI · EN)</span>
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">CHÍNH TẢ &amp; NGỮ PHÁP (VI · EN)</span>
             </div>
             <div class="grid grid-cols-3 divide-x divide-zinc-200 border border-zinc-200 rounded-lg apple-surface-sub text-center text-xs">
               <div class="p-2"><span class="text-[9.5px] text-zinc-500 block">Tổng</span><strong id="stat-spell-total" class="font-mono-num text-rose-600 text-sm">0</strong></div>
@@ -517,8 +568,8 @@
             </div>
             <p id="stat-spell-summary" class="text-[10.5px] text-zinc-600 leading-snug">Chưa ghi nhận lỗi chính tả hoặc ngữ pháp.</p>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="previewSpellGrammarReportPDF()" class="apple-btn py-1.5 px-2 bg-white border border-zinc-200 rounded-lg font-semibold text-[10px] cursor-pointer">Xem PDF</button>
-              <button type="button" id="btn-download-spell-pdf" onclick="handleSpellPdfDownloadClick()" class="apple-btn py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
+              <button type="button" onclick="previewSpellGrammarReportPDF(this)" class="apple-btn py-1.5 px-2 bg-white border border-zinc-200 rounded-lg font-semibold text-[10px] cursor-pointer">Xem PDF</button>
+              <button type="button" id="btn-download-spell-pdf" onclick="handleSpellPdfDownloadClick(this)" class="apple-btn py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
             </div>
           </div>
 
@@ -526,7 +577,7 @@
 
       </div>
 
-      <!-- Footer trên Sidebar (Giữ nguyên đúng 2 mục theo yêu cầu, bỏ hoàn toàn chức danh giám định viên) -->
+      <!-- Footer trên Sidebar (Giữ đúng 2 mục theo yêu cầu, không chức danh giám định viên) -->
       <div class="px-4 py-3 border-t border-zinc-200 text-[11px] text-zinc-500 text-center flex flex-col items-center gap-1.5 shrink-0">
         <a href="https://mail.google.com/mail/?view=cm&fs=1&to=nguyenhoangthien.hvt.15@gmail.com&su=LI%C3%8AN%20H%E1%BB%86%20NH%C3%80%20PH%C3%81T%20TRI%E1%BB%82N"
            target="_blank"
@@ -559,7 +610,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold tracking-tight">Phân tích Tài liệu Học thuật</h3>
-            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.0 • Miễn phí 100% toàn bộ tính năng</p>
+            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.1 • Miễn phí 100% toàn bộ tính năng</p>
           </div>
         </div>
         <button type="button" onclick="hideUploadModal()"
@@ -610,7 +661,7 @@
         <button type="button" onclick="hideUploadModal()"
           class="apple-btn px-4 py-2 rounded-lg border border-zinc-200 text-xs font-semibold cursor-pointer">Hủy</button>
         <button id="modal-submit-btn" type="button" onclick="runModalAnalysis()"
-          class="apple-btn px-5 py-2 rounded-lg bg-zinc-900 text-white text-xs font-semibold flex items-center gap-2 shadow-xs cursor-pointer">
+          class="apple-btn px-5 py-2 rounded-lg bg-zinc-900 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer">
           <span id="modal-submit-label">Bắt đầu Phân tích</span>
         </button>
       </div>
@@ -634,7 +685,7 @@
     onclick="if(event.target===this) closePdfPreviewModal()"
     class="apple-modal fixed inset-0 z-50 bg-zinc-950/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
     <div class="apple-sheet bg-white border border-zinc-200 rounded-2xl w-full max-w-4xl h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-zinc-200 flex items-center justify-between">
+      <div class="px-5 py-3 border-b border-zinc-200 flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-3">
           <div class="h-8 w-8 rounded-lg bg-white p-0.5 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden">
             <img src="/static/img/synapes-logo.jpg" alt="SYNAPES Logo" class="h-full w-full object-contain rounded-md select-none" />
@@ -645,6 +696,10 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
+          <a id="preview-modal-open-tab-btn" href="#" target="_blank" rel="noopener noreferrer"
+            class="apple-btn px-3 py-1.5 border border-zinc-200 bg-white rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-900">
+            Mở tab mới ↗
+          </a>
           <button id="preview-modal-download-btn" type="button"
             class="apple-btn px-3.5 py-1.5 bg-zinc-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
             <span>Tải file PDF</span>
@@ -683,7 +738,7 @@
       </div>
 
       <div class="p-5 sm:p-6 space-y-4 text-center">
-        <div class="inline-block p-2.5 bg-white rounded-xl border border-zinc-200 shadow-xs">
+        <div class="inline-block p-2.5 bg-white rounded-xl border border-zinc-200">
           <img src="/static/img/qr_donate_timo.jpg?v=5.0"
             alt="QR Code Timo Nguyễn Hoàng Thiện"
             class="w-60 sm:w-64 h-auto rounded-lg object-contain mx-auto" />
@@ -698,7 +753,7 @@
     </div>
   </div>
 
-  <script src="/static/js/synapes.bundle.min.js?v=6.0.0" defer></script>
+  <script src="/static/js/synapes.bundle.min.js?v=7.0.0" defer></script>
 </body>
 
 </html>

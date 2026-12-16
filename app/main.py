@@ -31,6 +31,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Accept", "X-Requested-With", "X-Admin-Key"],
+    expose_headers=["Content-Disposition"],
 )
 
 # 3. Tài nguyên tĩnh
@@ -97,7 +98,7 @@ def run_startup_self_test():
 @app.head("/health")
 @app.head("/healthz")
 def health_check():
-    return {"status": "ok", "version": "4.0"}
+    return {"status": "ok", "version": "4.1"}
 
 
 if __name__ == "__main__":

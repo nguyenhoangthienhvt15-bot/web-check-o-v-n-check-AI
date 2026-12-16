@@ -35,7 +35,7 @@ def _typ_cell(val: Any, max_len: int = 1200) -> str:
 
 
 def _generate_qr_svg_bytes(url: str) -> bytes:
-    qr = segno.make(url or "https://synapes-audit-production.up.railway.app/verify", error="m")
+    qr = segno.make(url or "https://synapeseducheck.onrender.com/verify", error="m")
     buf = io.BytesIO()
     qr.save(buf, kind="svg", xmldecl=False, scale=3, border=1, dark="#111827", light="#ffffff")
     return buf.getvalue()
@@ -89,21 +89,30 @@ def _base_typst_preamble(title: str, doc_code: str, date_vn: str, has_logo: bool
 """
 
 
+def _safe_dict(val: Any) -> Dict[str, Any]:
+    return val if isinstance(val, dict) else {}
+
+
+def _safe_list(val: Any) -> List[Any]:
+    return val if isinstance(val, list) else []
+
+
 def _build_main_typst(data: Dict[str, Any], has_logo: bool, has_qr: bool) -> str:
-    cert_id = data.get("cert_id") or "SYN-2026/BB-GDHT-0000"
-    filename = data.get("filename") or "Tài liệu học thuật"
-    doc_hash = data.get("doc_hash") or "--"
-    date_vn = data.get("report_date_vn") or datetime.now(VN_TZ).strftime("ngày %d tháng %m năm %Y")
-    report_dt = data.get("report_datetime") or datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y")
+    data = _safe_dict(data)
+    cert_id = str(data.get("cert_id") or "SYN-2026/BB-GDHT-0000")
+    filename = str(data.get("filename") or "Tài liệu học thuật")
+    doc_hash = str(data.get("doc_hash") or "--")
+    date_vn = str(data.get("report_date_vn") or datetime.now(VN_TZ).strftime("ngày %d tháng %m năm %Y"))
+    report_dt = str(data.get("report_datetime") or datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y"))
 
     total_words = int(data.get("total_words") or 0)
     total_sents = int(data.get("total_sentences") or 0)
     total_chars = int(data.get("total_characters") or 0)
 
-    ai_det = data.get("ai_detection") or {}
-    plag = data.get("plagiarism") or {}
-    cit = data.get("citation_integrity") or {}
-    spell = data.get("spell_grammar_audit") or {}
+    ai_det = _safe_dict(data.get("ai_detection"))
+    plag = _safe_dict(data.get("plagiarism"))
+    cit = _safe_dict(data.get("citation_integrity"))
+    spell = _safe_dict(data.get("spell_grammar_audit"))
 
     net_sim = plag.get("net_similarity_percentage", 0.0)
     raw_sim = plag.get("raw_similarity_percentage", 0.0)
@@ -245,11 +254,12 @@ def _build_main_typst(data: Dict[str, Any], has_logo: bool, has_qr: bool) -> str
 
 
 def _build_spelling_typst(data: Dict[str, Any], has_logo: bool) -> str:
-    cert_id = data.get("cert_id") or "SYN-2026/SP-0000"
-    filename = data.get("filename") or "Tài liệu học thuật"
-    date_vn = data.get("report_date_vn") or datetime.now(VN_TZ).strftime("ngày %d tháng %m năm %Y")
-    spell = data.get("spell_grammar_audit") or {}
-    details = (spell.get("details") or [])[:120]
+    data = _safe_dict(data)
+    cert_id = str(data.get("cert_id") or "SYN-2026/SP-0000")
+    filename = str(data.get("filename") or "Tài liệu học thuật")
+    date_vn = str(data.get("report_date_vn") or datetime.now(VN_TZ).strftime("ngày %d tháng %m năm %Y"))
+    spell = _safe_dict(data.get("spell_grammar_audit"))
+    details = [d for d in _safe_list(spell.get("details"))[:120] if isinstance(d, dict)]
 
     rows = []
     for idx, d in enumerate(details):
@@ -286,17 +296,18 @@ def _build_spelling_typst(data: Dict[str, Any], has_logo: bool) -> str:
 
 
 def _build_sources_typst(data: Dict[str, Any], report_type: str, has_logo: bool) -> str:
-    cert_id = data.get("cert_id") or "SYN-2026/SRC-0000"
-    filename = data.get("filename") or "Tài liệu học thuật"
-    date_vn = data.get("report_date_vn") or datetime.now(VN_TZ).strftime("ngày %d tháng %m năm %Y")
-    src = data.get("sources_verification") or {}
+    data = _safe_dict(data)
+    cert_id = str(data.get("cert_id") or "SYN-2026/SRC-0000")
+    filename = str(data.get("filename") or "Tài liệu học thuật")
+    date_vn = str(data.get("report_date_vn") or datetime.now(VN_TZ).strftime("ngày %d tháng %m năm %Y"))
+    src = _safe_dict(data.get("sources_verification"))
 
     if report_type == "sources_type1":
         title = "BÁO CÁO NGUỒN & TRÍCH DẪN CẦN KIỂM CHỨNG THỰC TẾ"
-        items = src.get("type1_unverified") or []
+        items = [it for it in _safe_list(src.get("type1_unverified"))[:60] if isinstance(it, dict)]
         rows = [
             f"{_typ_cell(str(i + 1))}, {_typ_cell(it.get('claim_text', ''), 180)}, {_typ_cell(it.get('source_title', ''), 140)}, {_typ_cell(it.get('risk_analysis', ''), 180)},"
-            for i, it in enumerate(items[:60])
+            for i, it in enumerate(items)
         ]
         if not rows:
             rows.append(
@@ -350,24 +361,25 @@ def _build_sources_typst(data: Dict[str, Any], report_type: str, has_logo: bool)
 
 def compile_vector_pdf(report_type: str, audit_data: Dict[str, Any], base_url: str = "") -> bytes:
     """Biên dịch báo cáo A4 Vector PDF sắc nét bằng Typst (100% có thể bôi đen chữ)."""
+    safe_data = _safe_dict(audit_data)
     with tempfile.TemporaryDirectory() as tmpdir:
         has_logo = False
         if os.path.exists(_LOGO_PATH):
             shutil.copy2(_LOGO_PATH, os.path.join(tmpdir, "logo.jpg"))
             has_logo = True
 
-        ver_url = ((audit_data.get("verification") or {}).get("verification_url")) or "/verify"
-        full_ver_url = f"{base_url.rstrip('/')}{ver_url}" if base_url and ver_url.startswith("/") else ver_url
+        ver_url = (_safe_dict(safe_data.get("verification")).get("verification_url")) or "/verify"
+        full_ver_url = f"{base_url.rstrip('/')}{ver_url}" if base_url and str(ver_url).startswith("/") else str(ver_url)
 
         if report_type == "main":
             svg_bytes = _generate_qr_svg_bytes(full_ver_url)
             with open(os.path.join(tmpdir, "qr.svg"), "wb") as f:
                 f.write(svg_bytes)
-            typ_src = _build_main_typst(audit_data, has_logo=has_logo, has_qr=True)
+            typ_src = _build_main_typst(safe_data, has_logo=has_logo, has_qr=True)
         elif report_type == "spelling":
-            typ_src = _build_spelling_typst(audit_data, has_logo=has_logo)
+            typ_src = _build_spelling_typst(safe_data, has_logo=has_logo)
         elif report_type in ("sources_type1", "sources_type2", "sources_type3"):
-            typ_src = _build_sources_typst(audit_data, report_type, has_logo=has_logo)
+            typ_src = _build_sources_typst(safe_data, report_type, has_logo=has_logo)
         else:
             raise ValueError("Loại báo cáo PDF không hợp lệ.")
 

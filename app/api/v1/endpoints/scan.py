@@ -5,9 +5,14 @@ import json
 import logging
 import os
 import re
+import secrets
+import time
+import unicodedata
 import uuid
+from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
@@ -559,25 +564,69 @@ def remove_author_rebuttal(payload: RebuttalDeleteRequest):
     return {"status": "DELETED" if deleted else "NOT_FOUND"}
 
 
+_PDF_CACHE: OrderedDict[str, Dict[str, Any]] = OrderedDict()
+_PDF_CACHE_MAX_ITEMS = 20
+_PDF_CACHE_TTL_SECONDS = 600
+
+
+def _prune_pdf_cache() -> None:
+    now = time.time()
+    expired = [
+        k for k, v in _PDF_CACHE.items()
+        if (now - float(v.get("created_at", 0))) > _PDF_CACHE_TTL_SECONDS
+    ]
+    for k in expired:
+        _PDF_CACHE.pop(k, None)
+    while len(_PDF_CACHE) > _PDF_CACHE_MAX_ITEMS:
+        _PDF_CACHE.popitem(last=False)
+
+
+def _resolve_public_base_url(request: Request) -> str:
+    base = str(request.base_url).rstrip("/")
+    proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if proto == "https" and base.startswith("http://"):
+        base = "https://" + base[len("http://"):]
+    return base
+
+
+def _build_pdf_content_disposition(
+    report_type: str,
+    raw_filename: Optional[str],
+    inline: bool = False,
+) -> Tuple[str, str]:
+    clean_utf8 = _sanitize_filename(raw_filename or "Tai_lieu")
+    stem_utf8 = os.path.splitext(clean_utf8)[0][:60].strip(" .-_") or "Tai_lieu"
+
+    vn_ascii = stem_utf8.replace("đ", "d").replace("Đ", "D")
+    vn_ascii = unicodedata.normalize("NFKD", vn_ascii).encode("ascii", "ignore").decode("ascii")
+    ascii_stem = re.sub(r"[^A-Za-z0-9_-]+", "_", vn_ascii).strip("_")[:60] or "Tai_lieu"
+
+    ascii_name = f"SYNAPES_{report_type}_{ascii_stem}.pdf"
+    utf8_name = f"SYNAPES_{report_type}_{stem_utf8}.pdf"
+    disp = "inline" if inline else "attachment"
+    header_val = f'{disp}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(utf8_name)}'
+    return ascii_name, header_val
+
+
 @router.post("/report/pdf")
 async def export_vector_pdf_report(payload: PdfReportRequest, request: Request):
-    """Biên soạn và trả về Vector A4 PDF bằng Typst (chữ nét vector, chọn & copy được)."""
+    """Biên soạn và trả về Vector A4 PDF bằng Typst (tên file ASCII + RFC5987 UTF-8 an toàn tuyệt đối)."""
     try:
-        base_url = str(request.base_url).rstrip("/")
+        base_url = _resolve_public_base_url(request)
         pdf_bytes = await asyncio.to_thread(
             compile_vector_pdf,
             payload.report_type,
             payload.audit_data,
             base_url=base_url,
         )
-        raw_name = _sanitize_filename(str((payload.audit_data or {}).get("filename") or "Tai_lieu"))
-        stem = os.path.splitext(raw_name)[0][:60]
-        dl_name = f"SYNAPES_{payload.report_type}_{stem}.pdf"
+        raw_name = str((payload.audit_data or {}).get("filename") or (payload.audit_data or {}).get("cert_id") or "Tai_lieu")
+        _, cd_header = _build_pdf_content_disposition(payload.report_type, raw_name, inline=False)
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'attachment; filename="{dl_name}"',
+                "Content-Disposition": cd_header,
+                "Content-Length": str(len(pdf_bytes)),
                 "Cache-Control": "no-store",
             },
         )
@@ -586,6 +635,71 @@ async def export_vector_pdf_report(payload: PdfReportRequest, request: Request):
     except Exception:
         logger.exception("Vector PDF generation failed")
         raise HTTPException(status_code=500, detail="Không thể khởi tạo báo cáo Vector PDF.")
+
+
+@router.post("/report/pdf/prepare")
+async def prepare_vector_pdf_report(payload: PdfReportRequest, request: Request):
+    """Biên soạn Vector PDF và cấp URL tải trực tiếp / xem trước ổn định cho mọi trình duyệt."""
+    try:
+        base_url = _resolve_public_base_url(request)
+        pdf_bytes = await asyncio.to_thread(
+            compile_vector_pdf,
+            payload.report_type,
+            payload.audit_data,
+            base_url=base_url,
+        )
+        raw_name = str((payload.audit_data or {}).get("filename") or (payload.audit_data or {}).get("cert_id") or "Tai_lieu")
+        ascii_name, _ = _build_pdf_content_disposition(payload.report_type, raw_name, inline=False)
+
+        _prune_pdf_cache()
+        token = secrets.token_urlsafe(18)
+        _PDF_CACHE[token] = {
+            "bytes": pdf_bytes,
+            "report_type": payload.report_type,
+            "raw_name": raw_name,
+            "ascii_name": ascii_name,
+            "created_at": time.time(),
+        }
+        _prune_pdf_cache()
+
+        return {
+            "token": token,
+            "filename": ascii_name,
+            "size_bytes": len(pdf_bytes),
+            "download_url": f"{settings.API_V1_STR}/report/pdf/file/{token}",
+            "preview_url": f"{settings.API_V1_STR}/report/pdf/file/{token}?inline=1",
+        }
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception:
+        logger.exception("Vector PDF prepare failed")
+        raise HTTPException(status_code=500, detail="Không thể khởi tạo báo cáo Vector PDF.")
+
+
+@router.get("/report/pdf/file/{token}")
+@router.head("/report/pdf/file/{token}")
+def download_prepared_vector_pdf(token: str, inline: bool = Query(False)):
+    """Trả về file PDF đã chuẩn bị qua HTTP GET/HEAD gốc của trình duyệt."""
+    _prune_pdf_cache()
+    entry = _PDF_CACHE.get(token)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Tệp PDF đã hết hạn hoặc không tồn tại. Vui lòng tạo lại.")
+
+    _, cd_header = _build_pdf_content_disposition(
+        entry.get("report_type") or "main",
+        entry.get("raw_name") or "Tai_lieu",
+        inline=inline,
+    )
+    pdf_bytes = entry["bytes"]
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": cd_header,
+            "Content-Length": str(len(pdf_bytes)),
+            "Cache-Control": "private, max-age=300",
+        },
+    )
 
 
 @router.get("/verify")
