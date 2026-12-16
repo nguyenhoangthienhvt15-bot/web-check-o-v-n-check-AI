@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SYNAPES AUDIT v4.2 | Hệ thống Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</title>
+  <title>SYNAPES AUDIT v4.3 | Hệ thống Phân tích Toàn vẹn Học thuật &amp; Đánh giá Đa trục</title>
   <link rel="icon" type="image/jpeg" href="/static/img/synapes-logo.jpg">
-  <link rel="stylesheet" href="/static/css/synapes.min.css?v=8.0">
+  <link rel="stylesheet" href="/static/css/synapes.min.css?v=9.0">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,7 +70,7 @@
         <div class="flex flex-col justify-center shrink-0">
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-[13.5px] tracking-tight" id="topbar-brand-title">SYNAPES AUDIT</span>
-            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md apple-surface-sub text-zinc-600 font-mono-num border font-semibold">v4.2</span>
+            <span class="text-[9.5px] px-1.5 py-0.5 rounded-md apple-surface-sub text-zinc-600 font-mono-num border font-semibold">v4.3</span>
           </div>
           <p class="text-[10px] text-zinc-500 leading-tight mt-0.5 hidden 2xl:block">Phân tích Toàn vẹn Học thuật &amp; Đối soát Nguồn</p>
         </div>
@@ -199,6 +199,12 @@
             <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
             <span>Chính tả</span>
             <span id="annot-count-spell" class="font-mono-num text-[9.5px] opacity-80">0</span>
+          </button>
+          <button type="button" data-filter="format" onclick="setAnnotationFilter('format')"
+            class="native-filter-btn px-2 py-1 rounded-md text-[10.5px] font-medium cursor-pointer flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-700"></span>
+            <span>Trình bày</span>
+            <span id="annot-count-format" class="font-mono-num text-[9.5px] opacity-80">0</span>
           </button>
         </div>
 
@@ -356,7 +362,7 @@
         <!-- Collapsible Compact Metric Guide Popover -->
         <div id="metric-guide-panel" class="hidden p-3 rounded-xl apple-surface-sub border text-[10.5px] space-y-2 leading-relaxed">
           <div class="flex items-center justify-between font-bold text-zinc-900">
-            <span>Thang chuẩn định lượng (v4.2)</span>
+            <span>Thang chuẩn định lượng (v4.3)</span>
             <button type="button" onclick="toggleMetricGuide()" class="text-zinc-400 hover:text-zinc-700 cursor-pointer">&times;</button>
           </div>
           <p class="text-zinc-600">
@@ -450,6 +456,37 @@
             <p id="stat-plag-note" class="text-[10.5px] text-zinc-500 leading-relaxed">
               Đối soát trực tuyến OpenAlex, CrossRef, arXiv &amp; Wikipedia; tự động trừ trích dẫn ngoặc kép &amp; Danh mục tham khảo.
             </p>
+          </div>
+
+          <!-- 5-Axis Quantitative Academic Evaluation Scorecard (v4.3) -->
+          <div id="eval-scorecard-section" class="inspector-section space-y-3 hidden">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">ĐÁNH GIÁ CHẤT LƯỢNG (5 TRỤC)</span>
+              <span id="eval-grade-badge" class="text-[10px] font-mono-num font-bold px-2 py-0.5 rounded-md apple-surface-sub border text-zinc-900">Hạng --</span>
+            </div>
+
+            <div class="p-3 rounded-xl apple-surface-sub border flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[10px] text-zinc-500 block">Tổng điểm học thuật</span>
+                <div class="flex items-baseline gap-1 mt-0.5">
+                  <strong id="eval-overall-score" class="text-2xl font-bold font-mono-num text-zinc-900">--</strong>
+                  <span class="text-[11px] font-mono-num text-zinc-500">/ 100</span>
+                </div>
+              </div>
+              <p id="eval-exec-summary" class="text-[10.5px] text-zinc-600 leading-snug text-right max-w-[195px]"></p>
+            </div>
+
+            <div id="eval-dimensions-list" class="space-y-2"></div>
+
+            <div id="eval-strengths-box" class="space-y-1 text-[10.5px] hidden">
+              <span class="font-semibold text-emerald-700 block">Điểm mạnh ghi nhận:</span>
+              <ul id="eval-strengths-list" class="list-disc list-inside space-y-0.5 text-zinc-600"></ul>
+            </div>
+
+            <div id="eval-action-box" class="space-y-1.5 pt-1 border-t border-zinc-200 hidden">
+              <span class="font-semibold text-[10.5px] text-zinc-800 block">Lộ trình chỉnh sửa ưu tiên:</span>
+              <div id="eval-action-plan" class="space-y-1.5"></div>
+            </div>
           </div>
 
           <!-- Stylometry Details & Charts -->
@@ -629,10 +666,22 @@
               <div class="p-2"><span class="text-[9.5px] text-zinc-500 block">Tiếng Anh</span><strong id="stat-spell-en" class="font-mono-num text-sm">0</strong></div>
             </div>
             <p id="stat-spell-summary" class="text-[10.5px] text-zinc-600 leading-snug">Chưa ghi nhận lỗi chính tả hoặc ngữ pháp.</p>
+            <div id="spell-issues-preview" class="space-y-1 max-h-44 overflow-y-auto hidden"></div>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="previewSpellGrammarReportPDF(this)" class="apple-btn py-1.5 px-2 bg-white border border-zinc-200 rounded-lg font-semibold text-[10px] cursor-pointer">Xem PDF</button>
               <button type="button" id="btn-download-spell-pdf" onclick="handleSpellPdfDownloadClick(this)" class="apple-btn py-1.5 px-2 rounded-lg bg-zinc-900 text-white text-[10px] font-semibold cursor-pointer">Tải PDF</button>
             </div>
+          </div>
+
+          <!-- Formatting & Presentation Auditor (v4.3) -->
+          <div id="formatting-audit-section" class="inspector-section space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono-num font-bold uppercase tracking-[0.08em] text-zinc-500">TRÌNH BÀY &amp; THỂ THỨC TÀI LIỆU</span>
+              <span id="fmt-score-badge" class="text-[10px] font-mono-num font-bold px-2 py-0.5 rounded-md apple-surface-sub border text-zinc-800">--/100</span>
+            </div>
+            <div id="fmt-layout-badges" class="flex flex-wrap gap-1.5 text-[10px] font-mono-num"></div>
+            <p id="fmt-summary-label" class="text-[10.5px] text-zinc-600 leading-snug">Chờ phân tích bố cục, phông chữ, đề mục &amp; trích dẫn.</p>
+            <div id="fmt-issues-list" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
           </div>
 
         </div>
@@ -672,7 +721,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold tracking-tight">Phân tích Tài liệu Học thuật</h3>
-            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.2 • Miễn phí 100% toàn bộ tính năng</p>
+            <p class="text-[11px] text-zinc-500">SYNAPES AUDIT v4.3 • Miễn phí 100% toàn bộ tính năng</p>
           </div>
         </div>
         <button type="button" onclick="hideUploadModal()"
@@ -817,7 +866,7 @@
 
   <div id="native-hover-popover" class="hidden fixed z-[105] max-w-xs p-3 rounded-xl shadow-xl border border-zinc-200 bg-white text-zinc-900 text-xs pointer-events-auto"></div>
 
-  <script src="/static/js/synapes.bundle.min.js?v=8.0.0" defer></script>
+  <script src="/static/js/synapes.bundle.min.js?v=9.0.0" defer></script>
 </body>
 
 </html>

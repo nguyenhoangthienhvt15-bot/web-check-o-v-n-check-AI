@@ -21,7 +21,9 @@ from pydantic import BaseModel, Field
 from app.core.config import settings
 from app.core.quota_manager import quota_manager
 from app.core.security_middleware import extract_safe_client_ip
+from app.engines.academic_evaluator import academic_evaluator
 from app.engines.ai_detector import DeepForensicAcademicAIDetector
+from app.engines.formatting_auditor import formatting_auditor
 from app.engines.plagiarism import plagiarism_engine
 from app.engines.source_verifier import AcademicSourceVerificationEngine
 from app.engines.spell_grammar_engine import spell_grammar_engine
@@ -106,6 +108,7 @@ async def analyze_document_content_async(
     structural_audit: Optional[Dict[str, Any]] = None,
     progress_cb: Optional[Callable[[int, str], None]] = None,
     enable_live: Optional[bool] = None,
+    file_bytes: Optional[bytes] = None,
 ) -> Dict[str, Any]:
     if progress_cb:
         progress_cb(28, "2/5: Đang phân tích Stylometry, Perplexity ngữ liệu và biến thiên nhịp câu...")
@@ -185,7 +188,7 @@ async def analyze_document_content_async(
         })
 
     if progress_cb:
-        progress_cb(76, "4/5: Đang thẩm tra nguồn trích dẫn, kiểm chứng DOI & rà soát chính tả VI–EN...")
+        progress_cb(76, "4/5: Đang thẩm tra nguồn, rà soát chính tả VI–EN & kiểm toán trình bày...")
 
     sources_audit, spell_audit = await asyncio.gather(
         source_verifier.verify_sources_async(
@@ -203,6 +206,26 @@ async def analyze_document_content_async(
         "media_findings": [],
         "tables_findings": [],
     }
+
+    formatting_audit = await asyncio.to_thread(
+        formatting_auditor.audit_formatting,
+        text,
+        filename=filename,
+        file_bytes=file_bytes,
+        structural_audit=struct,
+        spell_audit=spell_audit,
+    )
+
+    academic_evaluation = academic_evaluator.evaluate_document(
+        text=text,
+        sentences=enriched_sentences,
+        ai_result=ai_result,
+        plag_audit=plag_audit,
+        citation_audit=citation_audit,
+        sources_audit=sources_audit,
+        spell_audit=spell_audit,
+        formatting_audit=formatting_audit,
+    )
 
     if progress_cb:
         progress_cb(93, "5/5: Đang khởi tạo chứng thư xác thực SQLite & chữ ký điện tử HMAC-SHA256...")
@@ -316,6 +339,8 @@ async def analyze_document_content_async(
         "originality_percentage": human_authenticity_score,
         "sentences": enriched_sentences,
         "spell_grammar_audit": spell_audit,
+        "formatting_audit": formatting_audit,
+        "academic_evaluation": academic_evaluation,
     }
 
 
@@ -362,6 +387,7 @@ async def process_document_background(task_id: str, filename: str, file_bytes: b
                 rendered_html=rendered_html,
                 structural_audit=structural_audit,
                 progress_cb=_on_progress,
+                file_bytes=file_bytes,
             )
 
             result["tier_used"] = 3
@@ -374,6 +400,7 @@ async def process_document_background(task_id: str, filename: str, file_bytes: b
                     file_bytes,
                     result.get("sentences") or [],
                     (result.get("spell_grammar_audit") or {}).get("details") or [],
+                    (result.get("formatting_audit") or {}).get("issues") or [],
                 )
 
             async_task_manager.update_progress(
@@ -526,6 +553,7 @@ async def submit_file_scan(request: Request, file: UploadFile = File(...)):
                 filename=safe_name,
                 rendered_html=rendered_html,
                 structural_audit=structural_audit,
+                file_bytes=file_bytes,
             )
             result["tier_used"] = 3
             result["quota_status"] = quota_manager.get_quota_status(client_ip)
@@ -537,6 +565,7 @@ async def submit_file_scan(request: Request, file: UploadFile = File(...)):
                     file_bytes,
                     result.get("sentences") or [],
                     (result.get("spell_grammar_audit") or {}).get("details") or [],
+                    (result.get("formatting_audit") or {}).get("issues") or [],
                 )
             return result
     except HTTPException:

@@ -30,6 +30,9 @@ class ForensicRegressionHarness:
             ("Test 11: Real Net Similarity Exclusion (Loại trừ thực trích dẫn ngoặc kép)", self._test_real_net_similarity_quotes),
             ("Test 12: Honest Source Verifier & Citation Range [1-4]", self._test_honest_source_and_range_expansion),
             ("Test 13: Zero Examiner Titles & Valid Typst Vector PDF", self._test_zero_examiner_titles_and_pdf),
+            ("Test 14: Deep VI-EN Spelling & Typography Punctuation Detection", self._test_deep_vi_en_spelling_typography),
+            ("Test 15: Binary DOCX & Structural Presentation Formatting Auditor", self._test_formatting_presentation_auditor),
+            ("Test 16: 5-Dimension Academic Evaluation Rubric Engine (0-100)", self._test_five_axis_academic_evaluator),
         ]
 
         results = {
@@ -287,6 +290,65 @@ Mô hình ngôn ngữ nhỏ chạy cục bộ (On-device TinyLM 1B–2B) hoàn t
         }
         pdf_bytes = compile_vector_pdf("main", sample_audit)
         assert pdf_bytes.startswith(b"%PDF-") and len(pdf_bytes) > 5000
+
+    def _test_deep_vi_en_spelling_typography(self):
+        from app.engines.spell_grammar_engine import spell_grammar_engine
+        sample = (
+            "Khả năng đọc lõi và chỉnh tả của hệ thóng này chưa nâng cấp đấng kể. "
+            "Báo cáo nghiên cuu cần kiểm tra kêt quả , tuy nhiên lỗi dính câu.Hệ thống phải nhận diện accomodate."
+        )
+        res = spell_grammar_engine.audit_document(sample)
+        err_texts = " | ".join(d["error_text"].lower() for d in res["details"])
+        assert res["total_errors"] >= 6, res
+        for expected in ("chỉnh tả", "đấng kể", "hệ thóng", "nghiên cuu", "kêt quả", "accomodate"):
+            assert expected in err_texts, f"Missed '{expected}' in: {err_texts}"
+        assert res["typography_count"] >= 2, res
+
+    def _test_formatting_presentation_auditor(self):
+        import io
+        from docx import Document
+        from docx.shared import Pt
+        from app.engines.formatting_auditor import formatting_auditor
+
+        doc = Document()
+        p1 = doc.add_paragraph()
+        r1 = p1.add_run("1.1 Giới thiệu bài toán nghiên cứu")
+        r1.font.name = "Times New Roman"
+        r1.font.size = Pt(12)
+        p2 = doc.add_paragraph()
+        r2 = p2.add_run("1.3 Phương pháp phân tích chi tiết mô hình thực nghiệm trong nghiên cứu.")
+        r2.font.name = "Arial"
+        r2.font.size = Pt(12)
+        p3 = doc.add_paragraph("Hình 1: Kiến trúc tổng quan tham khảo tại https://example.com/raw-link")
+        buf = io.BytesIO()
+        doc.save(buf)
+
+        raw_txt = "\n".join(p.text for p in doc.paragraphs)
+        res = formatting_auditor.audit_formatting(raw_txt, filename="sample.docx", file_bytes=buf.getvalue())
+        cats = " | ".join(x["category"] for x in res["issues"])
+        assert res["total_issues"] >= 3, res
+        assert "Phông chữ" in cats, cats
+        assert "Đánh số đề mục" in cats, cats
+        assert "Trình bày liên kết" in cats or "Tham chiếu Hình/Bảng" in cats, cats
+
+    def _test_five_axis_academic_evaluator(self):
+        from app.engines.academic_evaluator import academic_evaluator
+        eval_res = academic_evaluator.evaluate_document(
+            text="Nghiên cứu đánh giá 120 mẫu thực nghiệm đạt 94.5% độ chính xác [1].",
+            sentences=[{"id": 1, "text": "Nghiên cứu đánh giá 120 mẫu thực nghiệm đạt 94.5% độ chính xác [1].", "is_header": False}],
+            ai_result={"ai_percentage": 5.0, "perplexity": 72.0, "burstiness": 0.58, "cliche_count": 0},
+            plag_audit={"net_similarity_percentage": 4.0, "highest_single_source": {"similarity": 3.0}},
+            citation_audit={"hallucinated_citations_count": 0, "citation_matching_ratio": 100.0},
+            sources_audit={"summary": {"unverified_count": 0}},
+            spell_audit={"total_errors": 1, "spelling_count": 1, "typography_count": 0, "details": [{"severity": "HIGH"}]},
+            formatting_audit={"formatting_score": 88.0, "total_issues": 1, "high_count": 0, "layout_metrics": {"detected_sections": ["Phương pháp", "Kết quả"]}},
+        )
+        assert 0.0 <= eval_res["overall_score"] <= 100.0
+        dims = eval_res["dimensions"]
+        assert len(dims) == 5
+        assert sum(d["max_score"] for d in dims) == 100
+        assert eval_res["grade"] in ("A+", "A", "B+", "B", "C+", "C", "D")
+        assert len(eval_res["action_plan"]) >= 1
 
 
 if __name__ == "__main__":

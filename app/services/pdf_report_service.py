@@ -180,6 +180,38 @@ def _build_main_typst(data: Dict[str, Any], has_logo: bool, has_qr: bool) -> str
         else '#box(width: 54pt, height: 54pt, stroke: 0.5pt)[#align(center + horizon)[#"QR"]]'
     )
 
+    eval_data = _safe_dict(data.get("academic_evaluation"))
+    fmt_data = _safe_dict(data.get("formatting_audit"))
+    dims = [d for d in _safe_list(eval_data.get("dimensions")) if isinstance(d, dict)]
+    dim_rows = []
+    for idx, dm in enumerate(dims):
+        score_pair = f"{dm.get('score', 0)}/{dm.get('max_score', 0)}"
+        dim_rows.append(
+            f"{_typ_cell(str(idx + 1))}, {_typ_cell(dm.get('name', ''))}, "
+            f"{_typ_cell(score_pair)}, "
+            f"{_typ_cell(dm.get('status', '--'))}, {_typ_cell(dm.get('evidence', ''), 160)},"
+        )
+    if not dim_rows:
+        dim_rows.append(
+            f'{_typ_cell("--")}, {_typ_cell("Tổng quan đánh giá")}, {_typ_cell("--")}, '
+            f'{_typ_cell("--")}, {_typ_cell("Chưa có dữ liệu rubrics chi tiết.")},'
+        )
+    fmt_issues = [x for x in _safe_list(fmt_data.get("issues"))[:15] if isinstance(x, dict)]
+    fmt_rows = [
+        f"{_typ_cell(str(i + 1))}, {_typ_cell(x.get('category', ''))}, "
+        f"{_typ_cell(x.get('title', ''), 150)}, {_typ_cell(x.get('recommendation', ''), 180)},"
+        for i, x in enumerate(fmt_issues)
+    ]
+    if not fmt_rows:
+        fmt_rows.append(
+            f'{_typ_cell("--")}, {_typ_cell("Thể thức")}, {_typ_cell("Không ghi nhận lỗi trình bày lớn")}, '
+            f'{_typ_cell("Giữ nguyên định dạng hiện tại.")},'
+        )
+    overall_sc = eval_data.get("overall_score", "--")
+    grade_str = eval_data.get("grade", "--")
+    grade_lbl = eval_data.get("grade_label", "Đánh giá định lượng đa trục")
+    fmt_sc = fmt_data.get("formatting_score", "--")
+
     preamble = _base_typst_preamble("BÁO CÁO PHÂN TÍCH TÍNH TOÀN VẸN HỌC THUẬT", cert_id, date_vn, has_logo)
     meth = ai_det.get("methodology", "SYNAPES Multi-Signal Forensic Stylometry v4.0")
     return preamble + f"""
@@ -226,6 +258,31 @@ def _build_main_typst(data: Dict[str, Any], has_logo: bool, has_qr: bool) -> str
   fill: (_, y) => if y == 0 {{ rgb("#f1f5f9") }} else {{ white }},
   [*Câu*], [*Nội dung trích đoạn*], [*Phân loại*], [*Chẩn đoán / Giải trình*],
   {chr(10).join(sent_rows)}
+)
+
+#v(8pt)
+#text(size: 10pt, weight: "bold")[#{_typ_str(f"IV. ĐÁNH GIÁ CHẤT LƯỢNG 5 TRỤC ({overall_sc}/100 • Hạng {grade_str}) & TRÌNH BÀY ({fmt_sc}/100)")}]
+#v(3pt)
+#text(size: 8.5pt, style: "italic", fill: rgb("#334155"))[#{_typ_str(grade_lbl)}]
+#v(4pt)
+#table(
+  columns: (6%, 28%, 12%, 14%, 40%),
+  stroke: 0.4pt + rgb("#cbd5e1"),
+  inset: 4.5pt,
+  fill: (_, y) => if y == 0 {{ rgb("#f1f5f9") }} else {{ white }},
+  [*TT*], [*Trục đánh giá*], [*Điểm*], [*Mức độ*], [*Minh chứng định lượng*],
+  {chr(10).join(dim_rows)}
+)
+#v(6pt)
+#text(size: 9pt, weight: "bold")[#"Các vấn đề Trình bày & Thể thức cần khắc phục:"]
+#v(3pt)
+#table(
+  columns: (6%, 20%, 34%, 40%),
+  stroke: 0.4pt + rgb("#cbd5e1"),
+  inset: 4.5pt,
+  fill: (_, y) => if y == 0 {{ rgb("#f1f5f9") }} else {{ white }},
+  [*STT*], [*Hạng mục*], [*Vấn đề ghi nhận*], [*Khuyến nghị sửa*],
+  {chr(10).join(fmt_rows)}
 )
 
 #v(10pt)
@@ -278,7 +335,19 @@ def _build_spelling_typst(data: Dict[str, Any], has_logo: bool) -> str:
         f"Tài liệu: {filename} • Tổng số điểm phát hiện: {spell.get('total_errors', len(details))} "
         f"(Tiếng Việt: {spell.get('vi_errors_count', 0)}, Tiếng Anh: {spell.get('en_errors_count', 0)})"
     )
-    preamble = _base_typst_preamble("BÁO CÁO RÀ SOÁT CHÍNH TẢ & NGỮ PHÁP (VI – EN)", cert_id, date_vn, has_logo)
+    fmt_data = _safe_dict(data.get("formatting_audit"))
+    fmt_issues = [x for x in _safe_list(fmt_data.get("issues"))[:30] if isinstance(x, dict)]
+    fmt_rows = [
+        f"{_typ_cell(str(idx + 1))}, {_typ_cell(x.get('category', ''))}, "
+        f"{_typ_cell(x.get('title', ''), 160)}, {_typ_cell(x.get('recommendation', ''), 200)},"
+        for idx, x in enumerate(fmt_issues)
+    ]
+    if not fmt_rows:
+        fmt_rows.append(
+            f'{_typ_cell("--")}, {_typ_cell("Thể thức")}, {_typ_cell("Đạt chuẩn trình bày")}, '
+            f'{_typ_cell("Không phát hiện lỗi bố cục, phông chữ hay đánh số.")},'
+        )
+    preamble = _base_typst_preamble("BÁO CÁO RÀ SOÁT CHÍNH TẢ, NGỮ PHÁP & TRÌNH BÀY", cert_id, date_vn, has_logo)
     return preamble + f"""
 #text(size: 9pt, weight: "bold")[#{_typ_str(summary_line)}]
 #v(6pt)
@@ -291,7 +360,18 @@ def _build_spelling_typst(data: Dict[str, Any], has_logo: bool) -> str:
   {chr(10).join(rows)}
 )
 #v(8pt)
-#text(size: 7.5pt, style: "italic", fill: rgb("#64748b"))[#"Báo cáo tạo tự động bởi SYNAPES AUDIT v4.0 (Kiểm tra âm vị học Tiếng Việt + Ngữ liệu từ điển VI/EN)."]
+#text(size: 9.5pt, weight: "bold")[#{_typ_str(f"II. RÀ SOÁT TRÌNH BÀY & THỂ THỨC TÀI LIỆU (Điểm: {fmt_data.get('formatting_score', '--')}/100)")}]
+#v(4pt)
+#table(
+  columns: (6%, 20%, 34%, 40%),
+  stroke: 0.4pt + rgb("#cbd5e1"),
+  inset: 4.5pt,
+  fill: (_, y) => if y == 0 {{ rgb("#f1f5f9") }} else {{ white }},
+  [*STT*], [*Hạng mục*], [*Lỗi ghi nhận*], [*Khuyến nghị khắc phục*],
+  {chr(10).join(fmt_rows)}
+)
+#v(8pt)
+#text(size: 7.5pt, style: "italic", fill: rgb("#64748b"))[#"Báo cáo tạo tự động bởi SYNAPES AUDIT v4.3 (Chính tả VI/EN + Kiểm toán Trình bày)."]
 """
 
 

@@ -457,19 +457,21 @@ def compute_pdf_annotations(
     file_bytes: bytes,
     sentences: List[Dict[str, Any]],
     spell_details: List[Dict[str, Any]],
+    format_issues: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Định vị tọa độ thực [x, y, w, h] của câu nghi vấn và lỗi chính tả trực tiếp trên trang PDF gốc."""
+    """Định vị tọa độ thực [x, y, w, h] của câu nghi vấn, lỗi chính tả và lỗi trình bày trên trang PDF gốc."""
     if not _HAS_FITZ or not file_bytes:
-        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": []}
+        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": [], "format_rects": []}
 
     pages_meta: List[Dict[str, Any]] = []
     sentence_rects: List[Dict[str, Any]] = []
     spell_rects: List[Dict[str, Any]] = []
+    format_rects: List[Dict[str, Any]] = []
 
     try:
         doc = fitz.open(stream=file_bytes, filetype="pdf")
     except Exception:
-        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": []}
+        return {"page_count": 0, "pages": [], "sentence_rects": [], "spell_rects": [], "format_rects": []}
 
     try:
         max_pages = min(doc.page_count, 120)
@@ -584,11 +586,42 @@ def compute_pdf_annotations(
                     break
             seen_spell_words[key_low] = found_count
 
+        # Định vị các lỗi trình bày / thể thức có anchor_text trên PDF
+        for iss in (format_issues or [])[:40]:
+            if not isinstance(iss, dict):
+                continue
+            anchor = re.sub(r"\s+", " ", str(iss.get("anchor_text") or "")).strip()
+            if len(anchor) < 4:
+                continue
+            snippet = anchor[:85]
+            for p_idx, page in enumerate(page_objs):
+                hits = page.search_for(snippet)
+                if not hits and len(snippet) > 36:
+                    hits = page.search_for(snippet[:36])
+                if not hits:
+                    continue
+                pw = float(page.rect.width)
+                ph = float(page.rect.height)
+                norm = _normalize_fitz_rects(hits[:3], pw, ph)
+                if norm:
+                    format_rects.append({
+                        "page": p_idx + 1,
+                        "issue_id": iss.get("id"),
+                        "category": str(iss.get("category") or "Trình bày"),
+                        "severity": str(iss.get("severity") or "MEDIUM"),
+                        "title": str(iss.get("title") or ""),
+                        "detail": str(iss.get("detail") or ""),
+                        "recommendation": str(iss.get("recommendation") or ""),
+                        "rects": norm,
+                    })
+                    break
+
         return {
             "page_count": doc.page_count,
             "pages": pages_meta,
             "sentence_rects": sentence_rects,
             "spell_rects": spell_rects,
+            "format_rects": format_rects,
         }
     finally:
         doc.close()

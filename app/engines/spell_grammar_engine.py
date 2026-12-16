@@ -32,6 +32,8 @@ class SpellGrammarEngine:
         self._en_vocab: Set[str] = set()
         self._vi_vocab: Set[str] = set()
         self._vi_ascii_vocab: Set[str] = set()
+        self._vi_ascii_to_words: Dict[str, List[str]] = {}
+        self._vi_buckets: Dict[int, List[str]] = {}
         self._en_buckets: Dict[int, List[str]] = {}
         self._init_vietnamese_rules()
         self._init_english_rules()
@@ -172,6 +174,74 @@ class SpellGrammarEngine:
             (r'\brất\s+là\b', 'rất / đáng kể', 'Lỗi văn phong: Cụm "rất là" mang tính văn nói, không phù hợp văn bản khoa học', 'MEDIUM'),
             (r'\bnói\s+chung\s+là\b', 'nhìn chung / tổng quan lại', 'Lỗi văn phong: Cụm "nói chung là" mang tính khẩu ngữ, nên dùng "nhìn chung"', 'MEDIUM'),
             (r'\bthì\s+là\s+mà\b', 'do đó / cụ thể là', 'Lỗi văn phong khẩu ngữ trong bài viết học thuật', 'HIGH'),
+
+            # 5. Lỗi sai dấu thanh, mất dấu & nhầm lẫn học thuật Tiếng Việt phổ biến
+            (r'\bchỉnh\s+tả\b', 'chính tả', 'Lỗi sai dấu thanh sắc/hỏi ("chính tả" mới đúng, không phải "chỉnh tả")', 'HIGH'),
+            (r'\bđấng\s+kể\b', 'đáng kể', 'Lỗi nhầm thanh sắc / chữ a-â ("đáng kể", không phải "đấng kể")', 'HIGH'),
+            (r'\bhệ\s+thóng\b', 'hệ thống', 'Lỗi mất mũ ô trong "hệ thống"', 'HIGH'),
+            (r'\bđọc\s+lõi\b', 'đọc lỗi', 'Lỗi nhầm thanh hỏi/ngã ("lỗi", không phải "lõi")', 'HIGH'),
+            (r'\blõi\s+chính\s+tả\b', 'lỗi chính tả', 'Lỗi nhầm thanh hỏi/ngã ("lỗi chính tả", không phải "lõi")', 'HIGH'),
+            (r'\bphát\s+hiện\s+lõi\b', 'phát hiện lỗi', 'Lỗi nhầm thanh hỏi/ngã ("lỗi", không phải "lõi")', 'HIGH'),
+            (r'\bnhận\s+diện\s+lõi\b', 'nhận diện lỗi', 'Lỗi nhầm thanh hỏi/ngã ("lỗi", không phải "lõi")', 'HIGH'),
+            (r'\bsửa\s+lõi\b', 'sửa lỗi', 'Lỗi nhầm thanh hỏi/ngã ("sửa lỗi", không phải "sửa lõi")', 'HIGH'),
+            (r'\bnhận\s+diên\b', 'nhận diện', 'Lỗi thiếu dấu nặng ("nhận diện")', 'HIGH'),
+            (r'\btài\s+liêu\b', 'tài liệu', 'Lỗi thiếu dấu nặng ("tài liệu")', 'HIGH'),
+            (r'\bkêt\s+quả\b', 'kết quả', 'Lỗi thiếu dấu sắc ("kết quả")', 'HIGH'),
+            (r'\bphân\s+tich\b', 'phân tích', 'Lỗi thiếu dấu sắc ("phân tích")', 'HIGH'),
+            (r'\bđánh\s+gia\b', 'đánh giá', 'Lỗi thiếu dấu sắc ("đánh giá")', 'HIGH'),
+            (r'\btrình\s+bay\b', 'trình bày', 'Lỗi thiếu dấu huyền ("trình bày")', 'HIGH'),
+            (r'\bphát\s+triên\b', 'phát triển', 'Lỗi thiếu dấu hỏi ("phát triển")', 'HIGH'),
+            (r'\bứng\s+dung\b', 'ứng dụng', 'Lỗi thiếu dấu nặng ("ứng dụng")', 'HIGH'),
+            (r'\bthực\s+hiên\b', 'thực hiện', 'Lỗi thiếu dấu nặng ("thực hiện")', 'HIGH'),
+            (r'\bthiết\s+kê\b', 'thiết kế', 'Lỗi thiếu dấu sắc ("thiết kế")', 'HIGH'),
+            (r'\bchất\s+lương\b', 'chất lượng', 'Lỗi thiếu dấu nặng ("chất lượng")', 'HIGH'),
+            (r'\bmô\s+hinh\b', 'mô hình', 'Lỗi thiếu dấu huyền ("mô hình")', 'HIGH'),
+            (r'\bthuật\s+toan\b', 'thuật toán', 'Lỗi thiếu dấu sắc ("thuật toán")', 'HIGH'),
+            (r'\bnghiên\s+cuu\b', 'nghiên cứu', 'Lỗi thiếu dấu sắc/mũ ("nghiên cứu")', 'HIGH'),
+            (r'\bsử\s+dung\b', 'sử dụng', 'Lỗi thiếu dấu nặng ("sử dụng")', 'HIGH'),
+            (r'\bxây\s+dưng\b', 'xây dựng', 'Lỗi thiếu dấu nặng ("xây dựng")', 'HIGH'),
+            (r'\bkết\s+luân\b', 'kết luận', 'Lỗi thiếu dấu nặng ("kết luận")', 'HIGH'),
+            (r'\bgiải\s+phap\b', 'giải pháp', 'Lỗi thiếu dấu sắc ("giải pháp")', 'HIGH'),
+            (r'\bvấn\s+đê\b', 'vấn đề', 'Lỗi thiếu dấu huyền ("vấn đề")', 'HIGH'),
+            (r'\bphương\s+phap\b', 'phương pháp', 'Lỗi thiếu dấu sắc ("phương pháp")', 'HIGH'),
+            (r'\bkhả\s+nang\b', 'khả năng', 'Lỗi thiếu mũ ă ("khả năng")', 'HIGH'),
+            (r'\bcơ\s+sơ\b', 'cơ sở', 'Lỗi thiếu dấu hỏi ("cơ sở")', 'HIGH'),
+            (r'\btrực\s+tiêp\b', 'trực tiếp', 'Lỗi thiếu dấu sắc ("trực tiếp")', 'HIGH'),
+            (r'\btương\s+tư\b', 'tương tự', 'Lỗi thiếu dấu nặng ("tương tự")', 'HIGH'),
+            (r'\bkiểm\s+chưng\b', 'kiểm chứng', 'Lỗi thiếu dấu sắc ("kiểm chứng")', 'HIGH'),
+            (r'\bchính\s+xac\b', 'chính xác', 'Lỗi thiếu dấu sắc ("chính xác")', 'HIGH'),
+            (r'\bchính\s+xát\b', 'chính xác', 'Lỗi phụ âm cuối c/t ("chính xác")', 'HIGH'),
+            (r'\btrách\s+nhiêm\b', 'trách nhiệm', 'Lỗi thiếu dấu nặng ("trách nhiệm")', 'HIGH'),
+            (r'\bđộc\s+lâp\b', 'độc lập', 'Lỗi thiếu dấu nặng ("độc lập")', 'HIGH'),
+            (r'\bđịnh\s+lương\b', 'định lượng', 'Lỗi thiếu dấu nặng ("định lượng")', 'HIGH'),
+            (r'\btổng\s+thê\b', 'tổng thể', 'Lỗi thiếu dấu hỏi ("tổng thể")', 'HIGH'),
+            (r'\bcâu\s+truc\b', 'cấu trúc', 'Lỗi thiếu dấu sắc ("cấu trúc")', 'HIGH'),
+            (r'\bsố\s+liêu\b', 'số liệu', 'Lỗi thiếu dấu nặng ("số liệu")', 'HIGH'),
+            (r'\btự\s+đông\b', 'tự động', 'Lỗi thiếu dấu nặng ("tự động")', 'HIGH'),
+            (r'\bmục\s+đich\b', 'mục đích', 'Lỗi thiếu dấu sắc ("mục đích")', 'HIGH'),
+            (r'\bbáo\s+cao\b', 'báo cáo', 'Lỗi thiếu dấu sắc ("báo cáo")', 'HIGH'),
+            (r'\bluận\s+van\b', 'luận văn', 'Lỗi thiếu mũ ă ("luận văn")', 'HIGH'),
+            (r'\bsinh\s+vien\b', 'sinh viên', 'Lỗi thiếu mũ ê ("sinh viên")', 'HIGH'),
+            (r'\bhọc\s+thuât\b', 'học thuật', 'Lỗi thiếu dấu nặng ("học thuật")', 'HIGH'),
+            (r'\bkhái\s+quat\b', 'khái quát', 'Lỗi thiếu dấu sắc ("khái quát")', 'HIGH'),
+            (r'\btiêu\s+chi\b', 'tiêu chí', 'Lỗi thiếu dấu sắc ("tiêu chí")', 'HIGH'),
+            (r'\bđề\s+tai\b', 'đề tài', 'Lỗi thiếu dấu huyền ("đề tài")', 'HIGH'),
+            (r'\bnâng\s+cap\b', 'nâng cấp', 'Lỗi thiếu mũ â và dấu sắc ("nâng cấp")', 'HIGH'),
+            (r'\bcải\s+tiên\b', 'cải tiến', 'Lỗi thiếu dấu sắc ("cải tiến")', 'HIGH'),
+            (r'\bhiển\s+thi\b', 'hiển thị', 'Lỗi thiếu dấu nặng ("hiển thị")', 'HIGH'),
+            (r'\bcông\s+cu\b', 'công cụ', 'Lỗi thiếu dấu nặng ("công cụ")', 'HIGH'),
+            (r'\bnhư\s+vây\b', 'như vậy', 'Lỗi thiếu dấu nặng ("như vậy")', 'HIGH'),
+            (r'\btuy\s+nhien\b', 'tuy nhiên', 'Lỗi thiếu mũ ê ("tuy nhiên")', 'HIGH'),
+            (r'\bđặc\s+biêt\b', 'đặc biệt', 'Lỗi thiếu dấu nặng ("đặc biệt")', 'HIGH'),
+            (r'\bquan\s+trong\b', 'quan trọng', 'Lỗi thiếu dấu nặng ("quan trọng")', 'HIGH'),
+            (r'\bhiệu\s+qua\b', 'hiệu quả', 'Lỗi thiếu dấu hỏi ("hiệu quả")', 'HIGH'),
+            (r'\btôi\s+ưu\b', 'tối ưu', 'Lỗi thiếu dấu sắc ("tối ưu")', 'HIGH'),
+            (r'\bxác\s+đinh\b', 'xác định', 'Lỗi thiếu dấu nặng ("xác định")', 'HIGH'),
+            (r'\bhoàn\s+thiên\b', 'hoàn thiện', 'Lỗi thiếu dấu nặng ("hoàn thiện")', 'HIGH'),
+            (r'\bcập\s+nhât\b', 'cập nhật', 'Lỗi thiếu dấu nặng ("cập nhật")', 'HIGH'),
+            (r'\bbảo\s+mât\b', 'bảo mật', 'Lỗi thiếu dấu nặng ("bảo mật")', 'HIGH'),
+            (r'\btích\s+hơp\b', 'tích hợp', 'Lỗi thiếu dấu nặng ("tích hợp")', 'HIGH'),
+            (r'\bkiêm\s+tra\b', 'kiểm tra', 'Lỗi thiếu dấu hỏi ("kiểm tra")', 'HIGH'),
         ]
 
     def _init_english_rules(self):
@@ -330,6 +400,24 @@ class SpellGrammarEngine:
             (r'\bvisable\b', 'visible', 'Misspelling: "visible" ends with "-ible"', 'HIGH'),
             (r'\bwether\b', 'whether', 'Misspelling: Missing "h" in "whether"', 'HIGH'),
             (r'\bwithold\b', 'withhold', 'Misspelling: "withhold" requires double "h"', 'HIGH'),
+            (r'\bteh\b', 'the', 'Common typo: "teh" -> "the"', 'HIGH'),
+            (r'\bhte\b', 'the', 'Common typo: "hte" -> "the"', 'HIGH'),
+            (r'\badn\b', 'and', 'Common typo: "adn" -> "and"', 'HIGH'),
+            (r'\btaht\b', 'that', 'Common typo: "taht" -> "that"', 'HIGH'),
+            (r'\bwiht\b', 'with', 'Common typo: "wiht" -> "with"', 'HIGH'),
+            (r'\brecive\b', 'receive', 'Misspelling: "receive" has "ei" after "c"', 'HIGH'),
+            (r'\boccuring\b', 'occurring', 'Misspelling: "occurring" doubles the "r"', 'HIGH'),
+            (r'\bseperated\b', 'separated', 'Misspelling: "separated" has "-par-"', 'HIGH'),
+            (r'\bparamter\b', 'parameter', 'Misspelling: Missing "e" in "parameter"', 'HIGH'),
+            (r'\balgoritms\b', 'algorithms', 'Misspelling: "algorithms" requires "th"', 'HIGH'),
+            (r'\bproccess\b', 'process', 'Misspelling: "process" has a single "c"', 'HIGH'),
+            (r'\bdatset\b', 'dataset', 'Misspelling: Missing "a" in "dataset"', 'HIGH'),
+            (r'\breuslt\b', 'result', 'Typo: "reuslt" -> "result"', 'HIGH'),
+            (r'\breuslts\b', 'results', 'Typo: "reuslts" -> "results"', 'HIGH'),
+            (r'\banalysys\b', 'analysis', 'Misspelling: "analysis" ends with "-sis"', 'HIGH'),
+            (r'\bevlauation\b', 'evaluation', 'Typo: "evlauation" -> "evaluation"', 'HIGH'),
+            (r'\bacuracy\b', 'accuracy', 'Misspelling: "accuracy" requires double "c"', 'HIGH'),
+            (r'\bprecison\b', 'precision', 'Misspelling: Missing "i" before "o" in "precision"', 'HIGH'),
 
             # 2. Academic English Grammar, Uncountable Nouns & Subject-Verb Agreement (IEEE / APA)
             (r'\binformations\b', 'information', 'Grammar error: "information" is an uncountable noun in English and cannot be pluralized', 'HIGH'),
@@ -428,7 +516,14 @@ class SpellGrammarEngine:
         if lower_w in self.loanword_whitelist or len(lower_w) < 2 or len(lower_w) > 10:
             return False, "", ""
 
-        # Chỉ kiểm tra các từ thực sự có ký tự dấu Tiếng Việt
+        # Kiểm tra tàn dư gõ Telex rõ ràng ngay cả khi từ chưa bỏ dấu hoặc sai thanh (vd: aw, ow, uw, dd đầu từ)
+        if re.match(r'^dd[a-zà-ỹ]{1,7}$', lower_w):
+            return True, ('Đ' if word[0].isupper() else 'đ') + word[2:], "Lỗi tàn dư bộ gõ Telex ('dd' đầu âm tiết thay vì 'đ')"
+        if any(ch in self.vi_accented_chars for ch in word):
+            if re.search(r'(?:aw|ow|uw|ee)(?=[a-zà-ỹ]*$)', lower_w) and lower_w not in ("xoong", "boong"):
+                return True, word, "Lỗi tàn dư phím bộ gõ Telex ('aw/ow/uw/ee') trong âm tiết Tiếng Việt"
+
+        # Chỉ kiểm tra sâu các từ thực sự có ký tự dấu Tiếng Việt
         if not any(ch in self.vi_accented_chars for ch in word):
             return False, "", ""
 
@@ -437,17 +532,30 @@ class SpellGrammarEngine:
             cleaned = re.sub(r'\d+', '', word)
             return True, cleaned, "Lỗi gõ xen chữ số (VNI/Telex) vào giữa âm tiết Tiếng Việt"
 
+        # Quy tắc dấu trên chữ q (chỉ đứng trước u, và không đặt dấu lên u thay vì nguyên âm chính nếu có 2 nguyên âm)
+        if lower_w.startswith('q') and len(lower_w) >= 2 and lower_w[1] not in ('u', 'ù', 'ú', 'ủ', 'ũ', 'ụ'):
+            return True, word, "Quy tắc chính tả Tiếng Việt: Phụ âm 'q' bắt buộc đi kèm 'u' (qu-)"
+        if re.match(r'^q[ùúủũụ][aăâeêiyoôơ]', lower_w):
+            return True, word, "Lỗi đặt sai vị trí dấu thanh trên cụm vần 'qu-' (phải đặt dấu vào nguyên âm chính sau u)"
+
         # Kiểm tra phụ âm lặp cuối từ do gõ đúp phím (ví dụ: họcj, nghiênn, trườngg, phápp)
         if len(lower_w) >= 3 and lower_w[-1] == lower_w[-2] and lower_w[-1] in "bcdfghjklmnpqrstvwxz":
             fixed = word[:-1]
             return True, fixed, f"Lỗi gõ đúp phụ âm cuối ('{word[-2:]}') trong âm tiết Tiếng Việt"
 
-        # Kiểm tra âm cuối không tồn tại trong hệ thống âm vị Tiếng Việt (như -f, -j, -r, -s, -x, -w, -z, -k, -l, -b, -d, -v)
+        # Kiểm tra âm cuối không tồn tại trong hệ thống âm vị Tiếng Việt
         if not lower_w.endswith(self.valid_vi_endings):
-            # Nếu kết thúc bằng phím dấu Telex bị dư (f, s, r, x, j, w)
             if lower_w[-1] in ('f', 's', 'r', 'x', 'j', 'w') and len(word) >= 3:
                 return True, word[:-1], f"Lỗi dư phím gõ dấu Telex ('{word[-1]}') ở cuối âm tiết Tiếng Việt"
             return True, word[:-1], f"Cấu trúc âm cuối không hợp lệ trong chuẩn chính tả Tiếng Việt ('{word}')"
+
+        # Nguyên âm ngắn ă/â không bao giờ đứng cuối âm tiết mở (phải có âm cuối -c/-m/-n/-ng/-p/-t/-u/-i/-o/-y)
+        if lower_w[-1] in "ăằắẳẵặâầấẩẫậ":
+            return True, word, f"Nguyên âm ngắn '{lower_w[-1]}' không thể kết thúc âm tiết mở (thiếu âm cuối)"
+
+        # Nguyên âm đôi iê/yê/uô/ươ không kết thúc âm tiết mở (phải có âm cuối theo sau)
+        if re.search(r'(?:i[êềếểễệ]|y[êềếểễệ]|u[ôồốổỗộ]|ư[ơờớởỡợ])$', lower_w):
+            return True, word, f"Nguyên âm đôi trong '{word}' không được đứng mở ở cuối âm tiết (thiếu phụ âm/bán âm cuối)"
 
         # Kiểm tra quy tắc C/K, G/GH, NG/NGH đầu âm tiết
         if re.match(r'^c[ieêìíỉĩịèéẻẽẹềếểễệ]', lower_w):
@@ -473,6 +581,12 @@ class SpellGrammarEngine:
 
         return False, "", ""
 
+    def _strip_vi_diacritics(self, word: str) -> str:
+        return "".join(
+            c for c in unicodedata.normalize("NFD", word.replace("đ", "d").replace("Đ", "D"))
+            if unicodedata.category(c) != "Mn"
+        ).lower()
+
     def _ensure_corpus_vocab(self) -> None:
         if self._vocab_loaded:
             return
@@ -482,18 +596,25 @@ class SpellGrammarEngine:
             if _HAS_WORDFREQ:
                 try:
                     en_words = _wf_top_n_list("en", 80000)
-                    vi_words = _wf_top_n_list("vi", 55000)
+                    vi_words = _wf_top_n_list("vi", 50000)
                     self._en_vocab = set(en_words) | self.loanword_whitelist
                     self._vi_vocab = set(vi_words)
                     ascii_set: Set[str] = set()
+                    ascii_map: Dict[str, List[str]] = {}
+                    vi_buckets: Dict[int, List[str]] = {}
                     for vw in vi_words:
-                        stripped = "".join(
-                            c for c in unicodedata.normalize("NFD", vw.replace("đ", "d").replace("Đ", "D"))
-                            if unicodedata.category(c) != "Mn"
-                        ).lower()
+                        vw_l = vw.lower()
+                        if vw_l.isalpha():
+                            vi_buckets.setdefault(len(vw_l), []).append(vw_l)
+                        stripped = self._strip_vi_diacritics(vw_l)
                         if stripped.isalpha():
                             ascii_set.add(stripped)
+                            bucket = ascii_map.setdefault(stripped, [])
+                            if len(bucket) < 5:
+                                bucket.append(vw_l)
                     self._vi_ascii_vocab = ascii_set
+                    self._vi_ascii_to_words = ascii_map
+                    self._vi_buckets = vi_buckets
 
                     buckets: Dict[int, List[str]] = {}
                     for ew in en_words[:45000]:
@@ -611,24 +732,28 @@ class SpellGrammarEngine:
 
         # -----------------------------------------------------------------
         # TẦNG 2B: RÀ SOÁT TỪ VỰNG TIẾNG ANH QUA NGỮ LIỆU WORDFREQ + RAPIDFUZZ
-        # (Chỉ quét từ thường tiếng Anh thuần ASCII len >= 5 trong vùng văn xuôi)
         # -----------------------------------------------------------------
         self._ensure_corpus_vocab()
+        masked_spans = self._masked_non_prose_spans(text)
         if _HAS_WORDFREQ and _HAS_RAPIDFUZZ and self._en_buckets:
-            masked_spans = self._masked_non_prose_spans(text)
-            # Đếm ngữ cảnh tiếng Anh để tránh kiểm tra nhầm từ khóa viết tắt / tên riêng trong đoạn 100% tiếng Việt
-            for match in re.finditer(r'(?<![A-Za-zÀ-ỹ0-9_-])([a-z]{5,22})(?![A-Za-zÀ-ỹ0-9_-])', text):
-                w = match.group(1)
+            for match in re.finditer(r'(?<![A-Za-zÀ-ỹ0-9_-])([A-Za-z]{4,22})(?![A-Za-zÀ-ỹ0-9_-])', text):
+                orig_w = match.group(1)
+                if orig_w.isupper():
+                    continue
+                # Bỏ qua danh từ riêng viết hoa giữa câu
                 m_start, m_end = match.start(), match.end()
+                before_nonspace = text[max(0, m_start - 3):m_start]
+                if orig_w[0].isupper() and m_start > 0 and not re.search(r'[.!?]\s+$|\n\s*$', before_nonspace):
+                    continue
+                w = orig_w.lower()
                 if _is_overlapping(m_start, m_end):
                     continue
                 if any(a <= m_start < b or a < m_end <= b for a, b in masked_spans):
                     continue
                 if w in self._en_vocab or w in self._vi_vocab or w in self._vi_ascii_vocab:
                     continue
-                # Bỏ qua nếu xung quanh 100 ký tự hoàn toàn không có từ tiếng Anh thông dụng nào
-                local_win = text[max(0, m_start - 90):min(len(text), m_end + 90)].lower()
-                if not re.search(r'\b(the|and|of|in|to|for|with|is|are|that|this|from|by|on|as|can|data|model|system|study|method|results|analysis)\b', local_win):
+                local_win = text[max(0, m_start - 120):min(len(text), m_end + 120)].lower()
+                if not re.search(r'\b(the|and|of|in|to|for|with|is|are|was|were|that|this|these|those|from|by|on|as|can|could|may|should|data|model|system|study|method|results|analysis|paper|research|table|figure|using|based|approach)\b', local_win):
                     continue
                 candidates: List[str] = []
                 for ln in (len(w) - 1, len(w), len(w) + 1):
@@ -641,7 +766,7 @@ class SpellGrammarEngine:
                         lang="en",
                         lang_label="Tiếng Anh",
                         err_type="Corpus Spelling",
-                        error_text=w,
+                        error_text=orig_w,
                         suggestion=best[0],
                         m_start=m_start,
                         m_end=m_end,
@@ -650,13 +775,16 @@ class SpellGrammarEngine:
                     )
 
         # -----------------------------------------------------------------
-        # TẦNG 3: PHÂN TÍCH HÌNH THÁI ÂM TIẾT TIẾNG VIỆT TOÀN VĂN (100% TEXT)
+        # TẦNG 3: PHÂN TÍCH HÌNH THÁI ÂM TIẾT & TỪ ĐIỂN NGỮ LIỆU TIẾNG VIỆT (100% TEXT)
         # -----------------------------------------------------------------
         for match in re.finditer(r'\b[^\W_]+\b', text, flags=re.UNICODE):
             word = match.group(0)
             m_start, m_end = match.start(), match.end()
             if _is_overlapping(m_start, m_end):
                 continue
+            if any(a <= m_start < b or a < m_end <= b for a, b in masked_spans):
+                continue
+
             is_err, sugg, rule_desc = self._check_vietnamese_syllable_validity(word)
             if is_err:
                 _add_error(
@@ -670,37 +798,77 @@ class SpellGrammarEngine:
                     rule=rule_desc,
                     severity="HIGH"
                 )
+                continue
+
+            # TẦNG 3B: Đối chiếu từ có dấu Tiếng Việt viết thường với từ điển 50k từ Tiếng Việt
+            if (
+                word.islower()
+                and word.isalpha()
+                and 2 <= len(word) <= 8
+                and any(ch in self.vi_accented_chars for ch in word)
+                and word not in self.loanword_whitelist
+                and self._vi_vocab
+                and word not in self._vi_vocab
+            ):
+                skel = self._strip_vi_diacritics(word)
+                same_skel = [cand for cand in self._vi_ascii_to_words.get(skel, []) if cand != word]
+                if same_skel:
+                    sugg_vi = " / ".join(same_skel[:2])
+                    _add_error(
+                        lang="vi",
+                        lang_label="Tiếng Việt",
+                        err_type="Chính tả Tiếng Việt",
+                        error_text=word,
+                        suggestion=sugg_vi,
+                        m_start=m_start,
+                        m_end=m_end,
+                        rule=f"Từ '{word}' không xuất hiện trong ngữ liệu Tiếng Việt chuẩn (khả năng sai dấu thanh/mũ, gợi ý: '{sugg_vi}')",
+                        severity="HIGH"
+                    )
+                elif _HAS_RAPIDFUZZ and self._vi_buckets:
+                    vi_cands: List[str] = []
+                    for ln in (len(word) - 1, len(word), len(word) + 1):
+                        vi_cands.extend(self._vi_buckets.get(ln, []))
+                    if vi_cands:
+                        best_vi = _rf_process.extractOne(word, vi_cands, scorer=_rf_fuzz.ratio, score_cutoff=84)
+                        if best_vi and best_vi[0] != word:
+                            _add_error(
+                                lang="vi",
+                                lang_label="Tiếng Việt",
+                                err_type="Chính tả Tiếng Việt",
+                                error_text=word,
+                                suggestion=best_vi[0],
+                                m_start=m_start,
+                                m_end=m_end,
+                                rule=f"Từ Tiếng Việt hiếm/lệch chính tả theo ngữ liệu (từ gần nhất: '{best_vi[0]}')",
+                                severity="MEDIUM"
+                            )
 
         # -----------------------------------------------------------------
         # TẦNG 4: PHÁT HIỆN LỖI LẶP TỪ LIỀN KỀ (TIẾNG VIỆT & TIẾNG ANH)
         # -----------------------------------------------------------------
-        vi_repeat_pattern = r'\b(và|của|là|trong|cho|với|được|các|những|một|có|để|khi|về|theo|từ|tại|trên|dưới|bởi|như)\s+\1\b'
-        for match in re.finditer(vi_repeat_pattern, text, flags=re.IGNORECASE | re.UNICODE):
+        vi_redup_whitelist = {
+            "xa", "dần", "từ", "ngay", "nhỏ", "nhẹ", "đều", "luôn", "lần",
+            "ngày", "từng", "nhanh", "chậm", "cao", "thấp", "lớn", "lâu", "gần",
+        }
+        for match in re.finditer(r'\b([A-Za-zÀ-ỹ]{2,14})\s+\1\b', text, flags=re.IGNORECASE | re.UNICODE):
             w = match.group(1)
+            w_low = w.lower()
+            if w_low in vi_redup_whitelist:
+                continue
+            m_start, m_end = match.start(), match.end()
+            if any(a <= m_start < b or a < m_end <= b for a, b in masked_spans):
+                continue
+            is_vi_tok = any(ch in self.vi_accented_chars for ch in w_low) or w_low in self._vi_vocab
             _add_error(
-                lang="vi",
-                lang_label="Tiếng Việt",
-                err_type="Lỗi lặp từ",
+                lang="vi" if is_vi_tok else "en",
+                lang_label="Tiếng Việt" if is_vi_tok else "Tiếng Anh",
+                err_type="Lỗi lặp từ" if is_vi_tok else "Word Repetition",
                 error_text=match.group(0),
                 suggestion=w,
-                m_start=match.start(),
-                m_end=match.end(),
-                rule=f"Lỗi lặp từ chức năng liên tiếp ('{match.group(0)}') trong câu",
-                severity="MEDIUM"
-            )
-
-        en_repeat_pattern = r'\b(the|a|an|in|on|at|to|for|of|with|by|is|are|was|were|be|been|and|or|that|this|it|we|they|from|as)\s+\1\b'
-        for match in re.finditer(en_repeat_pattern, text, flags=re.IGNORECASE | re.UNICODE):
-            w = match.group(1)
-            _add_error(
-                lang="en",
-                lang_label="Tiếng Anh",
-                err_type="Word Repetition",
-                error_text=match.group(0),
-                suggestion=w,
-                m_start=match.start(),
-                m_end=match.end(),
-                rule=f"Duplicate consecutive word ('{match.group(0)}') in academic prose",
+                m_start=m_start,
+                m_end=m_end,
+                rule=f"Lỗi lặp 2 từ giống hệt nhau liên tiếp ('{match.group(0)}')",
                 severity="MEDIUM"
             )
 
@@ -738,36 +906,94 @@ class SpellGrammarEngine:
                 )
 
         # -----------------------------------------------------------------
-        # TẦNG 6: QUY CHUẨN THỂ THỨC DẤU CÂU HỌC THUẬT (NĐ 30/2020/NĐ-CP)
+        # TẦNG 6: QUY CHUẨN THỂ THỨC DẤU CÂU & CHẾ BẢN (NĐ 30/2020/NĐ-CP)
         # -----------------------------------------------------------------
-        # 6a. Khoảng trắng thừa trước dấu phẩy / chấm phẩy / chấm hỏi / chấm than (kèm từ phía trước)
-        for match in re.finditer(r'([a-zA-ZÀ-ỹ]{2,})\s+([,;?!])(?=\s+[a-zA-ZÀ-ỹ])', text):
-            word_part = match.group(1)
-            punct_part = match.group(2)
+        # 6a. Khoảng trắng thừa trước dấu phẩy / chấm / chấm phẩy / hai chấm / chấm hỏi / chấm than
+        for match in re.finditer(r'([A-Za-zÀ-ỹ0-9\)\]”"])(\s+)([,.;:?!])(?!\.\.)', text):
+            sp_start = match.start(2)
+            sp_end = match.end(3)
+            if any(a <= sp_start < b or a < sp_end <= b for a, b in masked_spans):
+                continue
+            punct_part = match.group(3)
             _add_error(
                 lang="vi",
                 lang_label="Tiếng Việt",
-                err_type="Thể thức văn bản",
-                error_text=match.group(0),
-                suggestion=f"{word_part}{punct_part}",
-                m_start=match.start(),
-                m_end=match.end(),
-                rule="Lỗi thể thức văn bản (NĐ 30/2020/NĐ-CP): Dấu câu phải viết sát vào từ đứng trước, không để khoảng trắng thừa phía trước",
+                err_type="Thể thức dấu câu",
+                error_text=match.group(2) + punct_part,
+                suggestion=punct_part,
+                m_start=sp_start,
+                m_end=sp_end,
+                rule="Lỗi thể thức văn bản (NĐ 30/2020/NĐ-CP): Không để khoảng trắng thừa phía trước dấu câu",
                 severity="LOW"
             )
 
-        # 6b. Thiếu khoảng trắng sau dấu phẩy giữa 2 từ chữ cái
-        for match in re.finditer(r'([a-zA-ZÀ-ỹ]{2,}),([a-zA-ZÀ-ỹ]{2,})', text):
+        # 6b. Thiếu khoảng trắng sau dấu phẩy / chấm phẩy / hai chấm giữa hai từ chữ cái
+        for match in re.finditer(r'([A-Za-zÀ-ỹ]{2,})([,;:])([A-Za-zÀ-ỹ]{1,})', text):
+            if any(a <= match.start() < b or a < match.end() <= b for a, b in masked_spans):
+                continue
+            w1, punc, w2 = match.group(1), match.group(2), match.group(3)
+            _add_error(
+                lang="vi" if any(c in self.vi_accented_chars for c in match.group(0)) else "en",
+                lang_label="Tiếng Việt" if any(c in self.vi_accented_chars for c in match.group(0)) else "Tiếng Anh",
+                err_type="Thể thức dấu câu",
+                error_text=match.group(0),
+                suggestion=f"{w1}{punc} {w2}",
+                m_start=match.start(),
+                m_end=match.end(),
+                rule=f"Lỗi quy chuẩn chế bản: Cần có 01 khoảng trắng sau dấu '{punc}'",
+                severity="LOW"
+            )
+
+        # 6c. Dính chữ qua dấu chấm kết câu (vd: 'câu.Hệ thống') trừ URL/DOI/viết tắt
+        for match in re.finditer(r'([A-Za-zÀ-ỹ]{2,})\.([A-ZÀ-Ỹ][a-zà-ỹ]{1,})', text):
+            if any(a <= match.start() < b or a < match.end() <= b for a, b in masked_spans):
+                continue
             w1, w2 = match.group(1), match.group(2)
             _add_error(
                 lang="vi" if any(c in self.vi_accented_chars for c in match.group(0)) else "en",
                 lang_label="Tiếng Việt" if any(c in self.vi_accented_chars for c in match.group(0)) else "Tiếng Anh",
                 err_type="Thể thức dấu câu",
                 error_text=match.group(0),
-                suggestion=f"{w1}, {w2}",
+                suggestion=f"{w1}. {w2}",
                 m_start=match.start(),
                 m_end=match.end(),
-                rule="Lỗi quy chuẩn chế bản học thuật: Phải có 01 khoảng trắng đơn sau dấu phẩy ngăn cách các từ",
+                rule="Lỗi dính câu qua dấu chấm: Thiếu 01 khoảng trắng sau dấu chấm kết câu",
+                severity="MEDIUM"
+            )
+
+        # 6d. Khoảng trắng kép trở lên nằm giữa các từ trên cùng một dòng văn bản
+        for match in re.finditer(r'([A-Za-zÀ-ỹ0-9,;:])([ \t]{2,})([A-Za-zÀ-ỹ0-9])', text):
+            if any(a <= match.start() < b or a < match.end() <= b for a, b in masked_spans):
+                continue
+            _add_error(
+                lang="vi",
+                lang_label="Tiếng Việt",
+                err_type="Thể thức văn bản",
+                error_text=match.group(0),
+                suggestion=f"{match.group(1)} {match.group(3)}",
+                m_start=match.start(),
+                m_end=match.end(),
+                rule="Lỗi khoảng trắng kép liên tiếp giữa các từ trong văn bản",
+                severity="LOW"
+            )
+
+        # 6e. Thiếu viết hoa chữ cái đầu câu ngay sau dấu kết câu (. ? !)
+        for match in re.finditer(r'(?<!\b[A-Za-z])([a-zà-ỹ]{2,}[.!?])\s+([a-zà-ỹ]{2,})', text):
+            if any(a <= match.start() < b or a < match.end() <= b for a, b in masked_spans):
+                continue
+            prev_tok = match.group(1).lower()
+            if prev_tok in ("e.g.", "i.e.", "al.", "vs.", "fig.", "no.", "vol.", "pp.", "tr.", "ts.", "ths.", "p."):
+                continue
+            nxt = match.group(2)
+            _add_error(
+                lang="vi" if any(c in self.vi_accented_chars for c in nxt) else "en",
+                lang_label="Tiếng Việt" if any(c in self.vi_accented_chars for c in nxt) else "Tiếng Anh",
+                err_type="Quy tắc viết hoa",
+                error_text=match.group(0),
+                suggestion=f"{match.group(1)} {nxt[0].upper() + nxt[1:]}",
+                m_start=match.start(),
+                m_end=match.end(),
+                rule="Lỗi thể thức: Chữ cái đầu câu ngay sau dấu kết câu phải được viết hoa",
                 severity="LOW"
             )
 
@@ -778,10 +1004,19 @@ class SpellGrammarEngine:
 
         vi_count = sum(1 for d in details if d["lang"] == "vi")
         en_count = sum(1 for d in details if d["lang"] == "en")
+        spelling_count = sum(
+            1 for d in details
+            if d["type"] in ("Chính tả & Thuật ngữ", "Chính tả Tiếng Việt", "Cấu trúc âm tiết", "Spelling & Grammar", "Corpus Spelling")
+        )
+        typography_count = sum(
+            1 for d in details
+            if d["type"] in ("Thể thức dấu câu", "Thể thức văn bản", "Quy tắc viết hoa")
+        )
+        grammar_style_count = max(0, len(details) - spelling_count - typography_count)
         total_errors = len(details)
 
         summary_label = (
-            f"Phát hiện {total_errors} điểm nghi vấn chính tả, ngữ pháp & thể thức (Tiếng Việt: {vi_count}, Tiếng Anh: {en_count})"
+            f"Phát hiện {total_errors} điểm nghi vấn (Chính tả: {spelling_count}, Thể thức dấu câu: {typography_count}, Lặp từ/Văn phong: {grammar_style_count})"
             if total_errors > 0
             else "Chưa phát hiện lỗi chính tả hoặc sai lệch ngữ pháp trong văn bản (100% Đạt chuẩn)."
         )
@@ -790,7 +1025,10 @@ class SpellGrammarEngine:
             "total_errors": total_errors,
             "vi_errors_count": vi_count,
             "en_errors_count": en_count,
-            "details": details[:200],
+            "spelling_count": spelling_count,
+            "typography_count": typography_count,
+            "grammar_style_count": grammar_style_count,
+            "details": details[:250],
             "summary_label": summary_label
         }
 
